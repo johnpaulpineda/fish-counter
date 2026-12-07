@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fish Counter">
+<title>Fish Counter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: a sturdy tally sheet at the fish port, readable with wet hands in sun
+   IDEA: the clipboard tally a checker keeps beside the tubs
+   PICTURE: the tally itself, one big row per species with giant tap targets
+   COLOUR and TYPE: deep sea blue, ice white, tub orange accent; system sans, heavy numerals
+   LAYOUT: one column; grand total on top, species rows, sheets slide up from the bottom */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef4f7,#0a1820);--card:light-dark(#ffffff,#112631);--ink:light-dark(#0c2230,#e6f1f6);
+--mut:light-dark(#557080,#8fabb9);--sea:#0b3d5c;--sea2:light-dark(#0b3d5c,#1d5f86);--tub:#f28c28;--tubd:light-dark(#b85e0c,#ffb05c);
+--line:light-dark(#d5e2e9,#21404f);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tub);outline-offset:2px}
+input{font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 14px}
+.hrow{display:flex;align-items:center;gap:8px}
+.hrow h1{font-size:20px;margin:0;flex:1}
+.ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
+.day{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;margin-top:10px;background:rgba(0,0,0,.25);padding:4px;border-radius:16px}
+.tabs button{background:transparent;color:#fff;font-weight:700;min-height:46px;opacity:.8}
+.tabs button.on{background:#fff;color:var(--sea);opacity:1}
+.tabs span{font-weight:600}
+#att{margin-top:14px}
+.day #bNew{font-size:16px;font-weight:700;align-self:stretch}
+.day button.mid{flex:1;font-size:18px;font-weight:700;text-align:left;line-height:1.2;padding:8px 14px}
+.day button.mid span{display:block;font-size:14px;font-weight:500;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.start{margin:14px;padding:22px 18px;border-radius:20px;background:var(--card);border:2px solid var(--line);text-align:center}
+.start p{color:var(--mut);margin:0 0 14px}
+.total{margin:14px;padding:16px 18px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+.total .lbl{color:var(--mut);font-size:15px}
+.total .big{font-size:clamp(40px,12vw,56px);font-weight:800;line-height:1.05;letter-spacing:-1px}
+.total .big small{font-size:22px;font-weight:700;color:var(--mut)}
+.total .sub{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-size:16px}
+.total .sub b{font-size:20px}
+.list{padding:0 14px;display:grid;gap:12px}
+.sp{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px}
+.sp .top{display:flex;align-items:flex-start;gap:10px}
+.sp .name{flex:1;text-align:left;background:none;padding:0;min-height:44px;font-size:20px;font-weight:800;line-height:1.2}
+.sp .name span{display:block;font-size:14px;font-weight:500;color:var(--mut)}
+.sp .kg{font-size:26px;font-weight:800;text-align:right;line-height:1.1}
+.sp .kg small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.btns{display:grid;grid-template-columns:56px minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.btn-full{background:var(--tub);color:#2a1300;font-size:20px;font-weight:800;min-height:64px}
+.btn-part{background:var(--sea2);color:#fff;font-size:18px;font-weight:700;min-height:64px}
+.btn-minus{background:transparent;border:2px solid var(--line);font-size:26px;font-weight:700;min-height:64px;color:var(--mut)}
+.add{margin:16px 14px;width:calc(100% - 28px);background:transparent;border:2px dashed var(--mut);color:var(--ink);font-weight:700;min-height:60px}
+.log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+.log h2{margin:0;font-size:20px}
+.log+.log{margin-top:14px}
+.wk{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.wk button{min-height:52px;padding:6px 14px;background:var(--bg);border:2px solid var(--line);font-weight:700;text-align:left;line-height:1.15}
+.wk button small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.wk button.on{background:light-dark(#dff3e4,#16351f);border-color:light-dark(#2e8b4a,#5cc77d);color:var(--ink)}
+.wk button.on::before{content:"\2713  ";color:light-dark(#2e8b4a,#5cc77d)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lrow button{min-height:44px;padding:0 14px;background:var(--bg);font-weight:700}.log .hint{color:var(--mut);font-size:14px;margin:2px 0 6px}
+.ent .tm{font-size:19px;font-weight:800}
+.ent .no{color:var(--mut);font-size:14px;font-weight:600;margin-left:6px}
+.ent.new{background:light-dark(#fff3e6,#3a2a14);border-radius:12px;padding-inline:8px}
+.empty{text-align:center;color:var(--mut);padding:24px 20px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:#0c2230;color:#fff;border-radius:16px;
+padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.35);transform:translateY(160%);transition:transform .2s}
+.toast.on{transform:none}.toast span{flex:1}
+.toast button{background:var(--tub);color:#2a1300;font-weight:800;padding:0 18px}
+.scrim{position:fixed;inset:0;background:rgba(3,15,22,.55);z-index:30;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;
+padding:18px 16px calc(18px + env(safe-area-inset-bottom));z-index:31;transform:translateY(105%);transition:transform .22s;max-width:640px;margin:0 auto}
+.sheet.on{transform:none}
+.sheet h2{margin:0 0 4px;font-size:22px}
+.sheet .hint{color:var(--mut);font-size:15px;margin:0 0 12px}
+.disp{font-size:52px;font-weight:800;text-align:center;padding:8px;border-radius:16px;background:var(--bg);margin-bottom:12px}
+.disp small{font-size:24px;color:var(--mut)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pad button{background:var(--bg);font-size:28px;font-weight:700;min-height:64px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.pri{background:var(--tub);color:#2a1300;font-weight:800;font-size:19px}
+.sec{background:var(--bg);font-weight:700}
+.dng{background:transparent;color:var(--red);border:2px solid var(--red);font-weight:700}
+.wide{width:100%;margin-top:10px}
+.ent{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ent .w{flex:1}.ent .w b{font-size:19px}.ent .w span{display:block;color:var(--mut);font-size:14px}
+.ent button{min-width:48px;padding:0 12px;background:var(--bg);font-weight:600}
+.ent button.x{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{background:var(--bg);border:2px solid var(--line);padding:0 14px;min-height:44px;font-weight:600}
+.dayrow{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--bg);padding:12px 14px;margin-bottom:8px}
+.dayrow b{display:block}.dayrow span{color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:13px}
+textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px}
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+@media(prefers-reduced-motion:reduce){.toast,.sheet{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>Fish Counter</h1>
+    <button class="ib" id="bDays" aria-label="Boat arrivals">Arrivals</button>
+    <button class="ib" id="bMenu" aria-label="Menu">Menu</button>
+  </div>
+  <div class="day">
+    <button class="ib mid" id="dLbl" aria-label="Edit this arrival"></button>
+    <button class="ib" id="bNew">+ New arrival</button>
+  </div>
+  <div class="tabs" id="tabs" role="tablist">
+    <button role="tab" id="tabF" class="on" aria-selected="true">Fish count</button>
+    <button role="tab" id="tabA" aria-selected="false">Attendance <span id="attN" class="num"></span></button>
+  </div>
+</header>
+
+<section class="start" id="start" hidden><h2 style="margin:0 0 6px">No boat arrival yet</h2><p>Start a new arrival when your boat comes in, then count the tubs.</p><button class="pri wide" id="bStart">+ Start new arrival</button></section>
+<section class="total" id="totalBox" aria-live="polite">
+  <div class="lbl" id="tLbl">Grand total</div>
+  <div class="big num" id="tKg">0 <small>kg</small></div>
+  <div class="sub"><div><b class="num" id="tFull">0</b> full tubs</div><div><b class="num" id="tPart">0 kg</b> in partial tubs</div></div>
+</section>
+
+<main class="list" id="list"></main>
+<button class="add" id="bAdd">+ Add fish species</button>
+<section class="log" id="att"></section>
+<section class="log" id="log" aria-live="polite"></section>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<script>
+{
+const KEY='fishcounter.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad2=n=>String(n).padStart(2,'0');
+const dayKey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const parseDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtKg=n=>(Math.round(n*100)/100).toLocaleString('en-PH',{maximumFractionDigits:2});
+const fmtDay=k=>{const t=dayKey(new Date());const y=new Date();y.setDate(y.getDate()-1);
+  const base=parseDay(k).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  return k===t?'Today, '+base.replace(/^\w+, /,''):k===dayKey(y)?'Yesterday, '+base.replace(/^\w+, /,''):base};
+const fmtTime=t=>new Date(t).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}};
+
+let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],cur:null};
+let storageOK=true;
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
+function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.workers))S.workers=[];
+for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
+/* migrate older day-based records into one arrival per day */
+for(const e of S.entries){if(e.arr)continue;let a=S.arrivals.find(x=>x.mig===e.day);
+  if(!a){a={id:uid(),date:e.day,boat:'',notes:'',att:{},created:e.t||Date.now(),mig:e.day};S.arrivals.push(a)}e.arr=a.id;delete e.day}
+if(!S.arrivals.find(a=>a.id===S.cur))S.cur=(sortedArr()[0]||{}).id||null;cur=S.cur}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const sortedArr=()=>[...S.arrivals].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.created-a.created);
+let cur=null,view='fish';
+migrate();save();
+const setCur=id=>{cur=id;S.cur=id;save()};
+const getArr=id=>S.arrivals.find(a=>a.id===id);
+const arrLabel=a=>a?fmtDay(a.date)+(a.boat?' \u00b7 '+a.boat:''):'';
+let undoFn=null,toastT=0;
+
+function totals(arr,spId){
+  let full=0,part=0,pn=0,kg=0;
+  for(const e of S.entries){if(e.arr!==arr||(spId&&e.sp!==spId))continue;
+    kg+=e.kg;if(e.kind==='full')full++;else{part+=e.kg;pn++}}
+  return {full,part,pn,kg};
+}
+const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name;
+
+function render(){
+  const a=getArr(cur);
+  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#att').hidden=!a||fv;$('#dLbl').parentNode.hidden=!a;
+  if(!a)return;
+  $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat||'Tap to add boat name or notes')+'</span>';
+  const t=totals(cur);
+  $('#tKg').innerHTML=fmtKg(t.kg)+' <small>kg</small>';
+  $('#tFull').textContent=t.full;
+  $('#tPart').textContent=fmtKg(t.part)+' kg';
+  $('#tLbl').textContent='Grand total for this arrival, all species';
+  renderLog();renderAtt();
+  $('#attN').textContent=S.workers.length?`(${present(a)}/${S.workers.length})`:'';
+  if(!S.species.length){$('#list').innerHTML='<div class="empty">No fish species yet.<br>Tap <b>+ Add fish species</b> below to start counting.</div>';return}
+  $('#list').innerHTML=S.species.map(s=>{const x=totals(cur,s.id);const lt=S.entries.filter(e=>e.arr===cur&&e.sp===s.id).reduce((m,e)=>Math.max(m,e.t),0);
+    return `<article class="sp" data-id="${esc(s.id)}">
+      <div class="top">
+        <button class="name" data-act="open">${esc(s.name)}<span class="num">${x.full} full tub${x.full===1?'':'s'} &middot; ${fmtKg(x.part)} kg partial${x.pn?` (${x.pn})`:''}${lt?`<br>Last added ${fmtTime(lt)}`:''}</span></button>
+        <div class="kg num">${fmtKg(x.kg)} kg<small>total</small></div>
+      </div>
+      <div class="btns">
+        <button class="btn-minus" data-act="minus" aria-label="Remove last entry for ${esc(s.name)}">&minus;</button>
+        <button class="btn-full" data-act="full">+1 Tub</button>
+        <button class="btn-part" data-act="part">+ Weigh</button>
+      </div></article>`}).join('');
+}
+
+/* attendance */
+const present=a=>Object.keys(a.att||{}).length;
+function wkChips(att){
+  return S.workers.map(w=>{const p=att[w.id];return `<button type="button" class="${p?'on':''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">since ${fmtTime(p.t)}</small>`:''}</button>`}).join('');
+}
+function renderAtt(){
+  const a=getArr(cur);if(!a)return;const n=present(a);
+  $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Workers</button></div>
+    <p class="hint">${S.workers.length?`${n} of ${S.workers.length} working this arrival. Tap a name to mark present or absent.`:'Add your workers once, then tap names to mark who is working this arrival.'}</p>
+    ${S.workers.length?`<div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
+}
+function toggleAtt(a,wid){
+  const w=S.workers.find(x=>x.id===wid);if(!w)return;
+  if(a.att[wid]){const old=a.att[wid];delete a.att[wid];save();buzz();toast(w.name+' marked absent',()=>{a.att[wid]=old})}
+  else{a.att[wid]={t:Date.now(),name:w.name};save();buzz();toast(w.name+' present at '+fmtTime(a.att[wid].t),()=>{delete a.att[wid]})}
+}
+function setView(v){view=v;$('#tabF').classList.toggle('on',v==='fish');$('#tabA').classList.toggle('on',v!=='fish');
+  $('#tabF').setAttribute('aria-selected',v==='fish');$('#tabA').setAttribute('aria-selected',v!=='fish');render();window.scrollTo(0,0)}
+$('#tabF').onclick=()=>setView('fish');$('#tabA').onclick=()=>setView('att');
+$('#att').addEventListener('click',e=>{const b=e.target.closest('[data-w]');const a=getArr(cur);
+  if(b&&a){toggleAtt(a,b.dataset.w);render()}
+  else if(e.target.id==='wMan'||e.target.id==='wAdd1')openWorkers()});
+function openWorkers(){
+  const view=()=>{openSheet(`<h2>Workers</h2><p class="hint">Your crew list. It is kept for every arrival.</p>
+    <div class="row2" style="margin-top:0"><input id="wn" placeholder="Worker name" maxlength="40" autocomplete="off"><button class="pri" id="wOk">Add</button></div>
+    ${S.workers.length?S.workers.map(w=>`<div class="ent"><div class="w"><b>${esc(w.name)}</b></div><button data-wr="${esc(w.id)}">Rename</button><button class="x" data-wd="${esc(w.id)}">Remove</button></div>`).join('')
+      :'<p class="empty">No workers yet.</p>'}
+    <button class="sec wide" data-close>Done</button>`,view);
+    $('#sheet').onclick=e=>{const r=e.target.closest('[data-wr]'),d=e.target.closest('[data-wd]');
+      if(e.target.id==='wOk'){const n=$('#wn').value.trim();if(!n)return;
+        if(S.workers.some(w=>w.name.toLowerCase()===n.toLowerCase())){toast(n+' is already on the list');return}
+        S.workers.push({id:uid(),name:n});save();render();view();$('#wn').focus();toast('Added '+n)}
+      else if(r){const w=S.workers.find(x=>x.id===r.dataset.wr);const row=r.closest('.ent');
+        row.innerHTML=`<input id="wrn" value="${esc(w.name)}" maxlength="40"><button class="pri" id="wrOk">Save</button>`;$('#wrn').focus();
+        $('#wrOk').onclick=ev=>{ev.stopPropagation();const n=$('#wrn').value.trim();if(n){w.name=n;save();render()}view()}}
+      else if(d){const i=S.workers.findIndex(x=>x.id===d.dataset.wd),w=S.workers[i];S.workers.splice(i,1);save();render();view();
+        toast('Removed '+w.name+'. Past attendance is kept.',()=>{S.workers.splice(i,0,w)})}};
+    $('#wn').onkeydown=e=>{if(e.key==='Enter')$('#wOk').click()};};
+  view();
+}
+
+function renderLog(){
+  const es=S.entries.filter(e=>e.arr===cur).sort((a,b)=>a.t-b.t);
+  if(!es.length){$('#log').innerHTML='<h2>Tub log</h2><p class="hint">Each tub you add shows here with the time, newest on top.</p>';return}
+  const now=Date.now();
+  $('#log').innerHTML=`<h2>Tub log</h2><p class="hint">${es.length} entr${es.length===1?'y':'ies'}, newest on top. Check here if you're not sure you tapped a tub.</p>`+
+    es.map((e,i)=>({e,n:i+1})).reverse().map(({e,n})=>`<div class="ent${now-e.t<60000?' new':''}">
+      <div class="w"><span class="tm num" style="display:inline;color:var(--ink)">${fmtTime(e.t)}</span><span class="no num" style="display:inline">#${n}</span><span class="num" style="color:var(--ink);font-size:16px">${esc(spName(e.sp))} &middot; ${e.kind==='full'?'Full tub':'Partial'} &middot; ${fmtKg(e.kg)} kg</span></div>
+      <button class="x" data-ldel="${esc(e.id)}" aria-label="Delete entry ${n}">Delete</button></div>`).join('');
+}
+$('#log').addEventListener('click',ev=>{const b=ev.target.closest('[data-ldel]');if(b)removeEntry(b.dataset.ldel)});
+setInterval(()=>{if(document.visibilityState==='visible'&&getArr(cur))renderLog()},30000);
+
+function toast(msg,undo){
+  undoFn=undo||null;$('#tMsg').textContent=msg;$('#tUndo').style.display=undo?'':'none';
+  $('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('on');undoFn=null},5000);
+}
+$('#tUndo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save();render();refreshSheet()}$('#toast').classList.remove('on')};
+
+function addEntry(sp,kind,kg){
+  if(!getArr(cur)){openNewArr();return}
+  const e={id:uid(),arr:cur,sp,kind,kg,t:Date.now()};S.entries.push(e);save();render();buzz();
+  toast((kind==='full'?`+1 tub ${spName(sp)}`:`+${fmtKg(kg)} kg ${spName(sp)}`)+` at ${fmtTime(e.t)}`,()=>{S.entries=S.entries.filter(x=>x.id!==e.id)});
+}
+function removeEntry(id){
+  const i=S.entries.findIndex(x=>x.id===id);if(i<0)return;const [e]=S.entries.splice(i,1);save();render();buzz();
+  toast(`Removed ${e.kind==='full'?'1 tub':fmtKg(e.kg)+' kg'} ${spName(e.sp)}`,()=>{S.entries.splice(i,0,e)});
+}
+
+$('#list').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const id=b.closest('.sp').dataset.id;
+  if(b.dataset.act==='full')addEntry(id,'full',S.tubKg);
+  else if(b.dataset.act==='part')openPad(id);
+  else if(b.dataset.act==='open')openSpecies(id);
+  else if(b.dataset.act==='minus'){const last=S.entries.filter(e=>e.arr===cur&&e.sp===id).sort((a,b)=>b.t-a.t)[0];
+    if(last)removeEntry(last.id);else toast('Nothing to remove for '+spName(id)+' in this arrival')}
+});
+
+/* ---------- sheets ---------- */
+let sheetView=null;
+function openSheet(html,view){sheetView=view||null;$('#sheet').onclick=null;$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');sheetView=null}
+function refreshSheet(){if(sheetView)sheetView()}
+$('#scrim').onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)closeSheet()});
+
+/* keypad for partial weight (or editing a weight) */
+function openPad(sp,editId){
+  const ed=editId?S.entries.find(x=>x.id===editId):null;
+  let v=ed?String(ed.kg):'';
+  openSheet(`<h2>${esc(spName(sp))}</h2><p class="hint">${ed?'Change the weight of this tub':'Enter the weight of the partial tub'} (full tub = ${fmtKg(S.tubKg)} kg)</p>
+    <div class="disp num" id="pd"></div>
+    <div class="pad">${['1','2','3','4','5','6','7','8','9','.','0','del'].map(k=>`<button data-k="${k}" aria-label="${k==='del'?'Backspace':k}">${k==='del'?'&#9003;':k}</button>`).join('')}</div>
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="pOk">${ed?'Save':'Add'}</button></div>`);
+  const show=()=>{$('#pd').innerHTML=(v||'0')+' <small>kg</small>';const n=parseFloat(v);$('#pOk').disabled=!(n>0);$('#pOk').style.opacity=n>0?1:.45};
+  show();
+  $('#sheet').querySelector('.pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;buzz();
+    if(k==='del')v=v.slice(0,-1);else if(k==='.'){if(!v.includes('.'))v=(v||'0')+'.'}
+    else{if(v==='0')v='';const nv=v+k;const dec=nv.split('.')[1];if((dec&&dec.length>2)||parseFloat(nv)>9999)return;v=nv}
+    show()};
+  $('#pOk').onclick=()=>{const n=parseFloat(v);if(!(n>0))return;
+    if(ed){const old=ed.kg;ed.kg=n;save();render();closeSheet();toast(`Changed to ${fmtKg(n)} kg`,()=>{ed.kg=old})}
+    else{closeSheet();addEntry(sp,'part',n)}};
+}
+document.addEventListener('keydown',e=>{if(!$('#pd')||!$('#sheet').classList.contains('on'))return;
+  const m={'Backspace':'del','.':'.',',':'.'};const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];
+  if(k){const b=$('#sheet').querySelector(`[data-k="${k}"]`);b&&b.click();e.preventDefault()}else if(e.key==='Enter'){$('#pOk').click()}});
+
+/* species detail: entries for this day, rename, delete */
+function openSpecies(id){
+  const view=()=>{const s=S.species.find(x=>x.id===id);if(!s){closeSheet();return}
+    const es=S.entries.filter(e=>e.arr===cur&&e.sp===id).sort((a,b)=>b.t-a.t);const x=totals(cur,id);
+    openSheet(`<h2>${esc(s.name)}</h2><p class="hint">${esc(arrLabel(getArr(cur)))} &middot; <span class="num">${x.full} full + ${fmtKg(x.part)} kg = <b>${fmtKg(x.kg)} kg</b></span></p>
+      ${es.length?es.map(e=>`<div class="ent"><div class="w"><b class="num">${e.kind==='full'?'Full tub':'Partial'} &middot; ${fmtKg(e.kg)} kg</b><span>${fmtTime(e.t)}</span></div>
+        ${e.kind==='part'?`<button data-ed="${esc(e.id)}">Edit</button>`:''}<button class="x" data-del="${esc(e.id)}" aria-label="Delete">Delete</button></div>`).join('')
+        :'<p class="empty">No tubs recorded in this arrival yet.</p>'}
+      <label class="f" for="rn">Species name</label><input id="rn" value="${esc(s.name)}" maxlength="40" autocomplete="off">
+      <div class="row2"><button class="sec" id="rnOk">Save name</button><button class="dng" id="spDel">Delete species</button></div>
+      <button class="sec wide" data-close>Close</button>`,view)};
+  view();
+  $('#sheet').onclick=e=>{const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
+    if(d){removeEntry(d.dataset.del);view()}
+    else if(ed){openPad(id,ed.dataset.ed)}
+    else if(e.target.id==='rnOk'){const n=$('#rn').value.trim();if(n){S.species.find(x=>x.id===id).name=n;save();render();toast('Name saved')}}
+    else if(e.target.id==='spDel')confirmDel(id)};
+}
+function confirmDel(id){
+  const n=S.entries.filter(e=>e.sp===id).length;
+  openSheet(`<h2>Delete ${esc(spName(id))}?</h2><p class="hint">This also deletes its ${n} recorded entr${n===1?'y':'ies'} in all arrivals. You can undo right after.</p>
+    <div class="row2"><button class="sec" data-close>Keep it</button><button class="dng" id="yDel">Delete</button></div>`);
+  $('#sheet').onclick=e=>{if(e.target.id!=='yDel')return;
+    const si=S.species.findIndex(x=>x.id===id),sp=S.species[si],old=S.entries;
+    S.species.splice(si,1);S.entries=S.entries.filter(x=>x.sp!==id);save();render();closeSheet();
+    toast('Deleted '+sp.name,()=>{S.species.splice(si,0,sp);S.entries=old})};
+}
+
+/* add species */
+const SUGGEST=['Galunggong','Tamban','Tulingan','Alumahan','Matambaka','Dilis','Bangus','Tilapia','Lapu-lapu','Maya-maya','Tanigue','Pusit'];
+function openAdd(){
+  const have=new Set(S.species.map(s=>s.name.toLowerCase()));
+  openSheet(`<h2>Add fish species</h2><p class="hint">Type a name, or tap a common one.</p>
+    <input id="nn" placeholder="e.g. Galunggong" maxlength="40" autocomplete="off">
+    <div class="chips">${SUGGEST.filter(n=>!have.has(n.toLowerCase())).map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="row2"><button class="sec" data-close>Done</button><button class="pri" id="nOk">Add</button></div>`);
+  const add=n=>{n=n.trim();if(!n)return;if(S.species.some(s=>s.name.toLowerCase()===n.toLowerCase())){toast(n+' is already on the list');return}
+    S.species.push({id:uid(),name:n});save();render();toast('Added '+n);};
+  $('#sheet').onclick=e=>{const c=e.target.closest('[data-n]');if(c){add(c.dataset.n);c.remove()}
+    else if(e.target.id==='nOk'){add($('#nn').value);$('#nn').value='';$('#nn').focus()}};
+  $('#nn').onkeydown=e=>{if(e.key==='Enter'){$('#nOk').click()}};
+}
+$('#bAdd').onclick=openAdd;
+
+/* arrivals: list, new, edit */
+function openDays(){
+  const list=sortedArr();
+  openSheet(`<h2>Boat arrivals</h2><p class="hint">Tap an arrival to open it.</p>
+    <button class="pri wide" id="aNew" style="margin:0 0 12px">+ Start new arrival</button>
+    ${list.length?list.map(a=>{const t=totals(a.id);return `<button class="dayrow" data-a="${esc(a.id)}"${a.id===cur?' style="outline:3px solid var(--tub)"':''}><div><b>${esc(fmtDay(a.date))}${a.boat?' &middot; '+esc(a.boat):''}</b><span class="num">${t.full} full tub${t.full===1?'':'s'} &middot; ${fmtKg(t.part)} kg partial${present(a)?` &middot; ${present(a)} worker${present(a)===1?'':'s'}`:''}${a.notes?' &middot; '+esc(a.notes):''}</span></div><b class="num">${fmtKg(t.kg)} kg</b></button>`}).join('')
+      :'<p class="empty">No arrivals recorded yet.</p>'}
+    <button class="sec wide" data-close>Close</button>`);
+  $('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){setCur(b.dataset.a);render();closeSheet()}else if(e.target.id==='aNew')openNewArr()};
+}
+function arrForm(a){
+  const boats=[...new Set(sortedArr().map(x=>x.boat).filter(Boolean))].slice(0,6);
+  return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
+    <label class="f" for="ab">Boat name (optional)</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. FB Maria">
+    ${boats.length?`<div class="chips" style="margin:8px 0 0">${boats.map(b=>`<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
+    <label class="f" for="an">Notes (optional)</label><input id="an" maxlength="120" autocomplete="off" value="${esc(a?a.notes:'')}" placeholder="e.g. Trip 2, buyer, port">`;
+}
+function readForm(){return {date:$('#ad').value||dayKey(new Date()),boat:$('#ab').value.trim(),notes:$('#an').value.trim()}}
+function openNewArr(){
+  const natt={};
+  openSheet(`<h2>New boat arrival</h2><p class="hint">Start a fresh count for this boat. Past arrivals stay saved.</p>${arrForm(null)}
+    <label class="f">Who is working this arrival?</label>
+    ${S.workers.length?`<div class="wk" id="nwk">${wkChips(natt)}</div>`:'<p class="hint">No workers saved yet. You can add them from Attendance after you start.</p>'}
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Start counting</button></div>`);
+  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;return}
+    const wb=e.target.closest('[data-w]');if(wb){const id=wb.dataset.w,w=S.workers.find(x=>x.id===id);
+      if(natt[id])delete natt[id];else natt[id]={t:Date.now(),name:w.name};buzz();$('#nwk').innerHTML=wkChips(natt);return}
+    if(e.target.id!=='aOk')return;const a=Object.assign({id:uid(),created:Date.now(),att:natt},readForm());
+    const prev=cur;S.arrivals.push(a);setCur(a.id);render();closeSheet();
+    toast('New arrival started'+(a.boat?' for '+a.boat:''),()=>{S.arrivals=S.arrivals.filter(x=>x.id!==a.id);setCur(prev)})};
+}
+function openEditArr(){
+  const a=getArr(cur);if(!a)return;const t=totals(a.id);
+  openSheet(`<h2>This arrival</h2><p class="hint num">${t.full} full tubs &middot; ${fmtKg(t.part)} kg partial &middot; <b>${fmtKg(t.kg)} kg</b></p>${arrForm(a)}
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Save</button></div>
+    <button class="dng wide" id="aDel">Delete this arrival</button>`);
+  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;return}
+    if(e.target.id==='aOk'){const old={date:a.date,boat:a.boat,notes:a.notes};Object.assign(a,readForm());save();render();closeSheet();toast('Arrival saved',()=>Object.assign(a,old))}
+    else if(e.target.id==='aDel'){const n=S.entries.filter(x=>x.arr===a.id).length;
+      openSheet(`<h2>Delete this arrival?</h2><p class="hint">${esc(arrLabel(a))}. Its ${n} recorded entr${n===1?'y':'ies'} will be deleted too. You can undo right after.</p>
+        <div class="row2"><button class="sec" data-close>Keep it</button><button class="dng" id="yDel">Delete</button></div>`);
+      $('#sheet').onclick=ev=>{if(ev.target.id!=='yDel')return;const oldA=S.arrivals,oldE=S.entries,prev=cur;
+        S.arrivals=S.arrivals.filter(x=>x.id!==a.id);S.entries=S.entries.filter(x=>x.arr!==a.id);setCur((sortedArr()[0]||{}).id||null);render();closeSheet();
+        toast('Arrival deleted',()=>{S.arrivals=oldA;S.entries=oldE;setCur(prev)})}}};
+}
+$('#bDays').onclick=openDays;
+$('#dLbl').onclick=openEditArr;
+$('#bNew').onclick=openNewArr;
+$('#bStart').onclick=openNewArr;
+
+/* CSV + backup */
+const csvCell=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCsv=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+function summaryRows(arrs){
+  const rows=[['Arrival date','Boat','Notes','Species','Full tubs','Partial tubs','Partial kg','Total kg']];
+  for(const a of arrs){let g={full:0,pn:0,part:0,kg:0};
+    const ids=[...new Set(S.entries.filter(e=>e.arr===a.id).map(e=>e.sp))];
+    for(const id of ids){const x=totals(a.id,id);rows.push([a.date,a.boat,a.notes,spName(id),x.full,x.pn,+x.part.toFixed(2),+x.kg.toFixed(2)]);g.full+=x.full;g.pn+=x.pn;g.part+=x.part;g.kg+=x.kg}
+    rows.push([a.date,a.boat,a.notes,'TOTAL',g.full,g.pn,+g.part.toFixed(2),+g.kg.toFixed(2)])}
+  return rows;
+}
+function entryRows(arrs){
+  const rows=[['Arrival date','Boat','No.','Date added','Time added','Species','Type','Weight kg']];
+  for(const a of arrs)S.entries.filter(e=>e.arr===a.id).sort((x,y)=>x.t-y.t).forEach((e,i)=>rows.push([a.date,a.boat,i+1,dayKey(new Date(e.t)),fmtTime(e.t),spName(e.sp),e.kind==='full'?'Full tub':'Partial',e.kg]));
+  return rows;
+}
+function attRows(arrs){
+  const rows=[['Arrival date','Boat','Worker','Status','Marked present at']];
+  for(const a of arrs){const att=a.att||{};const seen=new Set();
+    for(const w of S.workers){seen.add(w.id);const p=att[w.id];rows.push([a.date,a.boat,w.name,p?'Present':'Absent',p?fmtTime(p.t):''])}
+    for(const id in att)if(!seen.has(id))rows.push([a.date,a.boat,att[id].name,'Present',fmtTime(att[id].t)])}
+  return rows;
+}
+const fileTag=a=>a.date+(a.boat?'-'+a.boat.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,''):'');
+async function deliver(name,text,type){
+  const blob=new Blob(['﻿'+text],{type});
+  try{const f=new File([blob],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}
+  showText(name,text);
+}
+function showText(name,text){
+  openSheet(`<h2>${esc(name)}</h2><p class="hint">If the file did not save, copy this text and paste it into a note, message or spreadsheet.</p>
+    <textarea id="tx" readonly>${esc(text)}</textarea><div class="row2"><button class="sec" data-close>Close</button><button class="pri" id="cp">Copy</button></div>`);
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){$('#tx').select();toast('Select all and copy')}};
+}
+function openMenu(){
+  const allArr=[...sortedArr()].reverse();const ca=getArr(cur);
+  openSheet(`<h2>Menu</h2>
+    <label class="f">Export to spreadsheet (CSV)</label>
+    ${ca?`<button class="pri wide" id="m1">This arrival: ${esc(arrLabel(ca))}</button>
+    <button class="sec wide" id="m4">Every tub in this arrival</button>
+    <button class="sec wide" id="m5">Attendance for this arrival</button>`:''}
+    <button class="sec wide" id="m2">Totals for all arrivals</button>
+    <button class="sec wide" id="m3">Every tub, all arrivals</button>
+    <button class="sec wide" id="m6">Attendance, all arrivals</button>
+    <label class="f" for="tw">Full tub weight (kg)</label>
+    <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
+    <p class="hint" style="margin-top:6px">Changing this only affects tubs you add from now on.</p>
+    <label class="f">Backup</label>
+    <div class="row2" style="margin-top:0"><button class="sec" id="bk">Save backup</button><button class="sec" id="rs">Restore backup</button></div>
+    <input type="file" id="rf" accept=".json,application/json" hidden>
+    ${storageOK?'':'<p class="hint" style="color:var(--red)">This browser is not letting the app save data. Install it to your home screen, or save a backup before closing.</p>'}
+    <button class="sec wide" data-close>Close</button>`);
+  if(ca){$('#m1').onclick=()=>deliver(`fish-${fileTag(ca)}.csv`,toCsv(summaryRows([ca])),'text/csv');
+    $('#m4').onclick=()=>deliver(`fish-${fileTag(ca)}-tubs.csv`,toCsv(entryRows([ca])),'text/csv');
+    $('#m5').onclick=()=>deliver(`attendance-${fileTag(ca)}.csv`,toCsv(attRows([ca])),'text/csv')}
+  $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(attRows(allArr)),'text/csv');
+  $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(summaryRows(allArr)),'text/csv');
+  $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(entryRows(allArr)),'text/csv');
+  $('#twOk').onclick=()=>{const n=parseFloat($('#tw').value);if(n>0&&n<1000){S.tubKg=n;save();toast('Full tub = '+fmtKg(n)+' kg')}else toast('Enter a weight above 0')};
+  $('#bk').onclick=()=>deliver(`fish-counter-backup-${dayKey(new Date())}.json`,JSON.stringify(S),'application/json');
+  $('#rs').onclick=()=>$('#rf').click();
+  $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+    catch(err){toast('That file is not a Fish Counter backup')}};
+}
+$('#bMenu').onclick=openMenu;
+
+render();
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
