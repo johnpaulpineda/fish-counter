@@ -65,6 +65,8 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .btn-minus{background:transparent;border:2px solid var(--line);font-size:26px;font-weight:700;min-height:64px;color:var(--mut)}
 .add{margin:16px 14px;width:calc(100% - 28px);background:transparent;border:2px dashed var(--mut);color:var(--ink);font-weight:700;min-height:60px}
 .log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+#apy,#aic,#aps{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:64px}
+.det{margin:0 0 10px;font-size:15px;color:var(--mut)}.det b{color:var(--ink);font-weight:600}
 .log h2{margin:0;font-size:20px}
 .log+.log{margin-top:14px}
 .wk{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
@@ -181,7 +183,8 @@ let cur=null,view='fish';
 migrate();save();
 const setCur=id=>{cur=id;S.cur=id;save()};
 const getArr=id=>S.arrivals.find(a=>a.id===id);
-const arrLabel=a=>a?fmtDay(a.date)+(a.boat?' \u00b7 '+a.boat:''):'';
+const arrLabel=a=>a?fmtDay(a.date)+(a.boat?' \u00b7 '+a.boat:'')+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'';
+const DET=['catchNo','rec1','rec2','payao','ice','pas'];
 let undoFn=null,toastT=0;
 
 function totals(arr,spId){
@@ -196,7 +199,7 @@ function render(){
   const a=getArr(cur);
   $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#att').hidden=!a||fv;$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
-  $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat||'Tap to add boat name or notes')+'</span>';
+  $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
   $('#tKg').innerHTML=fmtKg(t.kg)+' <small>kg</small>';
   $('#tFull').textContent=t.full;
@@ -376,26 +379,37 @@ function openDays(){
   const list=sortedArr();
   openSheet(`<h2>Boat arrivals</h2><p class="hint">Tap an arrival to open it.</p>
     <button class="pri wide" id="aNew" style="margin:0 0 12px">+ Start new arrival</button>
-    ${list.length?list.map(a=>{const t=totals(a.id);return `<button class="dayrow" data-a="${esc(a.id)}"${a.id===cur?' style="outline:3px solid var(--tub)"':''}><div><b>${esc(fmtDay(a.date))}${a.boat?' &middot; '+esc(a.boat):''}</b><span class="num">${t.full} full tub${t.full===1?'':'s'} &middot; ${fmtKg(t.part)} kg partial${present(a)?` &middot; ${present(a)} worker${present(a)===1?'':'s'}`:''}${a.notes?' &middot; '+esc(a.notes):''}</span></div><b class="num">${fmtKg(t.kg)} kg</b></button>`}).join('')
+    ${list.length?list.map(a=>{const t=totals(a.id);return `<button class="dayrow" data-a="${esc(a.id)}"${a.id===cur?' style="outline:3px solid var(--tub)"':''}><div><b>${esc(fmtDay(a.date))}${a.boat?' &middot; '+esc(a.boat):''}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</b><span class="num">${t.full} full tub${t.full===1?'':'s'} &middot; ${fmtKg(t.part)} kg partial${present(a)?` &middot; ${present(a)} worker${present(a)===1?'':'s'}`:''}${a.notes?' &middot; '+esc(a.notes):''}</span></div><b class="num">${fmtKg(t.kg)} kg</b></button>`}).join('')
       :'<p class="empty">No arrivals recorded yet.</p>'}
     <button class="sec wide" data-close>Close</button>`);
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){setCur(b.dataset.a);render();closeSheet()}else if(e.target.id==='aNew')openNewArr()};
 }
 function arrForm(a){
-  const boats=[...new Set(sortedArr().map(x=>x.boat).filter(Boolean))].slice(0,6);
+  const boats=[...new Set(sortedArr().map(x=>x.boat).filter(Boolean))].slice(0,6);const last=sortedArr()[0]||{};
   return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
-    <label class="f" for="ab">Boat name (optional)</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. FB Maria">
+    <label class="f" for="ab">Vessel</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. FB Maria">
     ${boats.length?`<div class="chips" style="margin:8px 0 0">${boats.map(b=>`<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
-    <label class="f" for="an">Notes (optional)</label><input id="an" maxlength="120" autocomplete="off" value="${esc(a?a.notes:'')}" placeholder="e.g. Trip 2, buyer, port">`;
+    <label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(''))}" placeholder="e.g. 1">
+    <div class="row2" style="margin-top:0"><div><label class="f" for="ar1">Primary recorder</label><input id="ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
+      <div><label class="f" for="ar2">Secondary recorder</label><input id="ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
+    <label class="f" for="apy">Payao no(s).</label><textarea id="apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
+    <label class="f" for="aic">Icebagger</label><textarea id="aic" maxlength="300" placeholder="Names">${esc(a?a.ice||'':'')}</textarea>
+    <label class="f" for="aps">Pasahero</label><textarea id="aps" maxlength="300" placeholder="Names">${esc(a?a.pas||'':'')}</textarea>
+    <label class="f" for="an">Notes (optional)</label><input id="an" maxlength="120" autocomplete="off" value="${esc(a?a.notes:'')}" placeholder="e.g. buyer, port">`;
 }
-function readForm(){return {date:$('#ad').value||dayKey(new Date()),boat:$('#ab').value.trim(),notes:$('#an').value.trim()}}
+function readForm(){return {date:$('#ad').value||dayKey(new Date()),boat:$('#ab').value.trim(),notes:$('#an').value.trim(),
+  catchNo:$('#acn').value.trim(),rec1:$('#ar1').value.trim(),rec2:$('#ar2').value.trim(),payao:$('#apy').value.trim(),ice:$('#aic').value.trim(),pas:$('#aps').value.trim()}}
+/* next catch no. for a vessel = its highest catch no. + 1 */
+function nextCatch(boat,skipId){const n=S.arrivals.filter(x=>x.id!==skipId&&(x.boat||'').toLowerCase()===boat.toLowerCase()).map(x=>parseInt(x.catchNo,10)).filter(n=>n>0);return n.length?String(Math.max(...n)+1):(boat?'1':'')}
 function openNewArr(){
   const natt={};
   openSheet(`<h2>New boat arrival</h2><p class="hint">Start a fresh count for this boat. Past arrivals stay saved.</p>${arrForm(null)}
     <label class="f">Who is working this arrival?</label>
     ${S.workers.length?`<div class="wk" id="nwk">${wkChips(natt)}</div>`:'<p class="hint">No workers saved yet. You can add them from Attendance after you start.</p>'}
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Start counting</button></div>`);
-  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;return}
+  const autoCatch=()=>{if(!$('#acn').dataset.typed)$('#acn').value=nextCatch($('#ab').value.trim())};
+  $('#ab').addEventListener('input',autoCatch);$('#acn').addEventListener('input',()=>{$('#acn').dataset.typed='1'});
+  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;autoCatch();return}
     const wb=e.target.closest('[data-w]');if(wb){const id=wb.dataset.w,w=S.workers.find(x=>x.id===id);
       if(natt[id])delete natt[id];else natt[id]={t:Date.now(),name:w.name};buzz();$('#nwk').innerHTML=wkChips(natt);return}
     if(e.target.id!=='aOk')return;const a=Object.assign({id:uid(),created:Date.now(),att:natt},readForm());
@@ -408,7 +422,7 @@ function openEditArr(){
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Save</button></div>
     <button class="dng wide" id="aDel">Delete this arrival</button>`);
   $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;return}
-    if(e.target.id==='aOk'){const old={date:a.date,boat:a.boat,notes:a.notes};Object.assign(a,readForm());save();render();closeSheet();toast('Arrival saved',()=>Object.assign(a,old))}
+    if(e.target.id==='aOk'){const old=JSON.parse(JSON.stringify(a));delete old.att;Object.assign(a,readForm());save();render();closeSheet();toast('Arrival saved',()=>Object.assign(a,old))}
     else if(e.target.id==='aDel'){const n=S.entries.filter(x=>x.arr===a.id).length;
       openSheet(`<h2>Delete this arrival?</h2><p class="hint">${esc(arrLabel(a))}. Its ${n} recorded entr${n===1?'y':'ies'} will be deleted too. You can undo right after.</p>
         <div class="row2"><button class="sec" data-close>Keep it</button><button class="dng" id="yDel">Delete</button></div>`);
@@ -425,11 +439,12 @@ $('#bStart').onclick=openNewArr;
 const csvCell=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const toCsv=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 function summaryRows(arrs){
-  const rows=[['Arrival date','Boat','Notes','Species','Full tubs','Partial tubs','Partial kg','Total kg']];
+  const rows=[['Arrival date','Vessel','Catch no.','Primary recorder','Secondary recorder','Payao no(s).','Icebagger','Pasahero','Notes','Species','Full tubs','Partial tubs','Partial kg','Total kg']];
+  const hd=a=>[a.date,a.boat,a.catchNo||'',a.rec1||'',a.rec2||'',a.payao||'',a.ice||'',a.pas||'',a.notes];
   for(const a of arrs){let g={full:0,pn:0,part:0,kg:0};
     const ids=[...new Set(S.entries.filter(e=>e.arr===a.id).map(e=>e.sp))];
-    for(const id of ids){const x=totals(a.id,id);rows.push([a.date,a.boat,a.notes,spName(id),x.full,x.pn,+x.part.toFixed(2),+x.kg.toFixed(2)]);g.full+=x.full;g.pn+=x.pn;g.part+=x.part;g.kg+=x.kg}
-    rows.push([a.date,a.boat,a.notes,'TOTAL',g.full,g.pn,+g.part.toFixed(2),+g.kg.toFixed(2)])}
+    for(const id of ids){const x=totals(a.id,id);rows.push([...hd(a),spName(id),x.full,x.pn,+x.part.toFixed(2),+x.kg.toFixed(2)]);g.full+=x.full;g.pn+=x.pn;g.part+=x.part;g.kg+=x.kg}
+    rows.push([...hd(a),'TOTAL',g.full,g.pn,+g.part.toFixed(2),+g.kg.toFixed(2)])}
   return rows;
 }
 function entryRows(arrs){
