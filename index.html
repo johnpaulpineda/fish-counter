@@ -65,6 +65,8 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .btn-minus{background:transparent;border:2px solid var(--line);font-size:26px;font-weight:700;min-height:64px;color:var(--mut)}
 .add{margin:16px 14px;width:calc(100% - 28px);background:transparent;border:2px dashed var(--mut);color:var(--ink);font-weight:700;min-height:60px}
 .log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+#acn{text-align:center;font-weight:700}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:10px}
 #apy{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:64px}
 .det{margin:0 0 10px;font-size:15px;color:var(--mut)}.det b{color:var(--ink);font-weight:600}
 .log h2{margin:0;font-size:20px}
@@ -387,9 +389,9 @@ function openDays(){
 function arrForm(a){
   const boats=[...new Set(sortedArr().map(x=>x.boat).filter(Boolean))].slice(0,6);const last=sortedArr()[0]||{};
   return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
-    <label class="f" for="ab">Vessel</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. FB Maria">
+    <div class="vrow"><div><label class="f" for="ab">Vessel</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. QUEEN REMY"></div>
+    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(''))}" placeholder="1"></div></div>
     ${boats.length?`<div class="chips" style="margin:8px 0 0">${boats.map(b=>`<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
-    <label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(''))}" placeholder="e.g. 1">
     <div class="row2" style="margin-top:0"><div><label class="f" for="ar1">Primary recorder</label><input id="ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
       <div><label class="f" for="ar2">Secondary recorder</label><input id="ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
     <label class="f" for="apy">Payao no(s).</label><textarea id="apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
