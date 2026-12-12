@@ -33,7 +33,8 @@ input{font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 14px}
 .hrow{display:flex;align-items:center;gap:8px}
-.hrow h1{font-size:20px;margin:0;flex:1}
+.hrow h1{font-size:20px;margin:0;flex:1;line-height:1.15}
+.hrow h1 span{display:block;font-size:13px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
 .tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;margin-top:10px;background:rgba(0,0,0,.25);padding:4px;border-radius:16px}
@@ -123,7 +124,7 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
 <body>
 <header>
   <div class="hrow">
-    <h1>Fish Counter</h1>
+    <h1>Fish Counter<span id="coName"></span></h1>
     <button class="ib" id="bDays" aria-label="Boat arrivals">Arrivals</button>
     <button class="ib" id="bMenu" aria-label="Menu">Menu</button>
   </div>
@@ -173,6 +174,7 @@ let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],cur:null};
 let storageOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
 function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.workers))S.workers=[];
+if(!S.company||typeof S.company!=='object')S.company={name:'',address:''};
 if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
 for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
 /* migrate older day-based records into one arrival per day */
@@ -200,6 +202,7 @@ function totals(arr,spId){
 const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name;
 
 function render(){
+  $('#coName').textContent=(S.company&&S.company.name)||'';
   const a=getArr(cur);
   $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#att').hidden=!a||fv;$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
@@ -460,6 +463,7 @@ $('#bStart').onclick=openNewArr;
 
 /* CSV + backup */
 const csvCell=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const withCo=rows=>S.company&&S.company.name?rows.map((r,i)=>i?[S.company.name,S.company.address,...r]:['Company','Address',...r]):rows;
 const toCsv=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 function summaryRows(arrs){
   const rows=[['Arrival date','Vessel','Catch no.','Primary recorder','Secondary recorder','Payao no(s).','Notes','Species','Full tubs','Partial tubs','Partial kg','Total kg']];
@@ -507,7 +511,8 @@ function openMenu(){
     <button class="sec wide" id="m3">Every tub, all arrivals</button>
     <button class="sec wide" id="m6">Attendance, all arrivals</button>
     <label class="f">Settings</label>
-    <button class="sec wide" id="mV" style="margin-top:0">Vessels (${S.vessels.length})</button>
+    <button class="sec wide" id="mC" style="margin-top:0">Company: ${esc(S.company.name||'not set')}</button>
+    <button class="sec wide" id="mV">Vessels (${S.vessels.length})</button>
     <label class="f" for="tw">Full tub weight (kg)</label>
     <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
     <p class="hint" style="margin-top:6px">Changing this only affects tubs you add from now on.</p>
@@ -516,19 +521,24 @@ function openMenu(){
     <input type="file" id="rf" accept=".json,application/json" hidden>
     ${storageOK?'':'<p class="hint" style="color:var(--red)">This browser is not letting the app save data. Install it to your home screen, or save a backup before closing.</p>'}
     <button class="sec wide" data-close>Close</button>`);
-  if(ca){$('#m1').onclick=()=>deliver(`fish-${fileTag(ca)}.csv`,toCsv(summaryRows([ca])),'text/csv');
-    $('#m4').onclick=()=>deliver(`fish-${fileTag(ca)}-tubs.csv`,toCsv(entryRows([ca])),'text/csv');
-    $('#m5').onclick=()=>deliver(`attendance-${fileTag(ca)}.csv`,toCsv(attRows([ca])),'text/csv')}
-  $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(attRows(allArr)),'text/csv');
-  $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(summaryRows(allArr)),'text/csv');
-  $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(entryRows(allArr)),'text/csv');
+  if(ca){$('#m1').onclick=()=>deliver(`fish-${fileTag(ca)}.csv`,toCsv(withCo(summaryRows([ca]))),'text/csv');
+    $('#m4').onclick=()=>deliver(`fish-${fileTag(ca)}-tubs.csv`,toCsv(withCo(entryRows([ca]))),'text/csv');
+    $('#m5').onclick=()=>deliver(`attendance-${fileTag(ca)}.csv`,toCsv(withCo(attRows([ca]))),'text/csv')}
+  $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(withCo(attRows(allArr))),'text/csv');
+  $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(withCo(summaryRows(allArr))),'text/csv');
+  $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
   $('#mV').onclick=openVessels;
+  $('#mC').onclick=()=>{openSheet(`<h2>Company</h2><p class="hint">Shown at the top of the app and on every export.</p>
+    <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}" placeholder="e.g. VICTORY FISHING CO. INC.">
+    <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}" placeholder="e.g. Lipay, Sta. Cruz, Zambales">
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="cOk">Save</button></div>`);
+    $('#cOk').onclick=()=>{const old={...S.company};S.company={name:$('#cn').value.trim(),address:$('#ca').value.trim()};save();render();closeSheet();toast('Company saved',()=>{S.company=old})}};
   $('#twOk').onclick=()=>{const n=parseFloat($('#tw').value);if(n>0&&n<1000){S.tubKg=n;save();toast('Full tub = '+fmtKg(n)+' kg')}else toast('Enter a weight above 0')};
   $('#bk').onclick=()=>deliver(`fish-counter-backup-${dayKey(new Date())}.json`,JSON.stringify(S),'application/json');
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
-      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
     catch(err){toast('That file is not a Fish Counter backup')}};
 }
 $('#bMenu').onclick=openMenu;
