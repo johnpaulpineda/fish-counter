@@ -37,7 +37,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .hrow h1 span{display:block;font-size:13px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px;background:rgba(0,0,0,.25);padding:4px;border-radius:16px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px;background:rgba(0,0,0,.25);padding:4px;border-radius:16px}
 .tabs button{background:transparent;color:#fff;font-weight:700;min-height:48px;opacity:.8;font-size:14px;padding:4px 2px;line-height:1.1;border-radius:12px}
 .tabs button.on{background:#fff;color:var(--sea);opacity:1}
 .tabs span{display:block;font-weight:600;font-size:12px}
@@ -74,6 +74,8 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
 #acn{text-align:center;font-weight:700}
 select{font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:52px}
+.rrow{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px}.rrow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.wrow{display:flex;gap:8px}.wrow input{flex:1;min-width:0}.wrow button{white-space:nowrap;padding:0 14px}
+.trip{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:16px;color:var(--ink)}.trip span{display:flex;justify-content:space-between;gap:8px}.trip small{color:var(--mut);font-size:13px}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) 5em 5.6em;gap:8px}
 #alb{text-align:center;font-weight:700}
 #apy{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:64px}
@@ -143,6 +145,8 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
     <button role="tab" id="tabF" class="on" aria-selected="true" data-v="fish">Common</button>
     <button role="tab" id="tabL" aria-selected="false" data-v="lb">Lightboat</button>
     <button role="tab" id="tabK" aria-selected="false" data-v="kw">Kawil</button>
+    <button role="tab" id="tabO" aria-selected="false" data-v="out">Out isda</button>
+    <button role="tab" id="tabT" aria-selected="false" data-v="tr">Time record</button>
     <button role="tab" id="tabA" aria-selected="false" data-v="att">Attendance<span id="attN" class="num"></span></button>
   </div>
 </header>
@@ -160,6 +164,8 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
 <section class="log" id="att"></section>
 <section class="log" id="lbv"></section>
 <section class="log" id="kwv"></section>
+<section class="log" id="outv"></section>
+<section class="log" id="trv"></section>
 <section class="log" id="sumv" style="margin-bottom:14px"></section>
 <section class="log" id="log" aria-live="polite"></section>
 
@@ -184,12 +190,12 @@ const fmtTime=t=>new Date(t).toLocaleTimeString('en-PH',{hour:'numeric',minute:'
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}};
 
 /* Summary shares: same steps as the workbook's Summary sheet. A tier list [[limit,value],...] gives value for amounts below limit; the last (limit null) applies above. */
-const DEF_RATES={service:2,serviceRound:1000,lantsa:[[4000,40],[6000,80],[8000,120],[10000,160],[null,200]],lb3:[[4000,30],[null,160]],bitbit:5,icePeso:0.25};
-let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],lb:[],kw:[],cur:null};
+const DEF_RATES={service:2,serviceRound:1000,lantsa:[[4000,40],[6000,80],[8000,120],[10000,160],[null,200]],lb3:[[4000,30],[null,160]],bitbit:5,icePeso:0.25,dayRate:420,dayHrs:8,ot:125,nd:10};
+let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],lb:[],kw:[],out:[],tr:[],cur:null};
 let storageOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
-function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.lb))S.lb=[];if(!Array.isArray(S.kw))S.kw=[];if(!Array.isArray(S.lightboats))S.lightboats=[];
-if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!(S.rates.icePeso>=0)){S.rates.icePeso=S.rates.ice>=0?S.rates.ice/100:0.25;delete S.rates.ice}if(!Array.isArray(S.workers))S.workers=[];
+function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.lb))S.lb=[];if(!Array.isArray(S.kw))S.kw=[];if(!Array.isArray(S.out))S.out=[];if(!Array.isArray(S.tr))S.tr=[];if(!Array.isArray(S.lightboats))S.lightboats=[];
+if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!(S.rates.icePeso>=0)){S.rates.icePeso=S.rates.ice>=0?S.rates.ice/100:0.25;delete S.rates.ice}for(const k in DEF_RATES)if(S.rates[k]==null)S.rates[k]=JSON.parse(JSON.stringify(DEF_RATES[k]));if(!Array.isArray(S.workers))S.workers=[];
 if(!S.company||typeof S.company!=='object')S.company={name:'',address:''};
 if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
 for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
@@ -220,7 +226,7 @@ const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name
 function render(){
   $('#coName').textContent=(S.company&&S.company.name)||'';
   const a=getArr(cur);
-  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||!fv;$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#dLbl').parentNode.hidden=!a;
+  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||!fv;$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='tr';$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
@@ -228,7 +234,7 @@ function render(){
   $('#tFull').textContent=t.full;
   $('#tPart').textContent=fmtKg(t.part)+' kg';
   $('#tLbl').textContent='Common total for this arrival, all species';
-  renderLog();renderAtt();renderLB();renderKW();renderSum();
+  renderLog();renderAtt();renderLB();renderKW();renderOut();renderTime();renderSum();
   {const c=totals(cur).kg,l=lbKg(cur),k=kwKg(cur);$('#tAll').hidden=!(l||k);$('#tAll').innerHTML=`<div>All sources <b class="num">${fmtKg(c+l+k)} kg</b></div><div class="num">Lightboat ${fmtKg(l)} kg &middot; Kawil ${fmtKg(k)} kg</div>`}
   $('#attN').textContent=S.workers.length?`${present(a)}/${S.workers.length}`:'';
   if(!S.species.length){$('#list').innerHTML='<div class="empty">No fish species yet.<br>Tap <b>+ Add fish species</b> below to start counting.</div>';return}
@@ -367,6 +373,143 @@ function openKg(kind,editId){
       toast(`+${fmtKg(kg)} kg ${fishLbl(x)} · ${w}`,()=>{const i=list.indexOf(x);if(i>=0)list.splice(i,1)})}};
   $('#kgIn').onkeydown=e=>{if(e.key==='Enter')$('#kOk').click()};
 }
+
+/* ---------- OUT ISDA (sales receipts) ---------- */
+const GRADES=[['G','Good'],['REJ','Reject'],['DUROG','Durog']];
+const isRej=l=>l.grade!=='G';
+const lineKg=l=>(l.w||[]).reduce((m,x)=>m+x,0);
+const lineAmt=l=>l.price>0?lineKg(l)*l.price:0;
+const gradeName=g=>(GRADES.find(x=>x[0]===g)||['',''])[1];
+const lineLbl=l=>l.grade==='DUROG'&&!l.sp?'Durog':(l.sp?spName(l.sp):'Mixed')+(l.size?' ('+l.size+')':'')+' · '+gradeName(l.grade);
+const rcptAmt=r=>r.lines.reduce((m,l)=>m+lineAmt(l),0);
+const parseW=v=>{const p=String(v).split(/[+\s]+/).filter(Boolean).map(x=>parseFloat(x.replace(',','.')));return p.length&&p.every(x=>x>0)?p:null};
+function outTot(arr){const t={kg:0,amt:0,gKg:0,gAmt:0,rKg:0,rAmt:0,miss:0};
+  for(const r of S.out)if(r.arr===arr)for(const l of r.lines){const k=lineKg(l),m=lineAmt(l);t.kg+=k;t.amt+=m;if(isRej(l)){t.rKg+=k;t.rAmt+=m}else{t.gKg+=k;t.gAmt+=m}if(!(l.price>0))t.miss++}
+  return t}
+function renderOut(){
+  const rs=S.out.filter(r=>r.arr===cur).sort((a,b)=>b.t-a.t),t=outTot(cur);
+  $('#outv').innerHTML=`<h2>Out isda</h2><div class="kv"><span class="hint" style="margin:0">Total sold</span><b class="num">${fmtKg(t.kg)} kg</b></div>
+    <div class="kv" style="margin-top:-6px"><span class="hint" style="margin:0">Total amount${t.miss?` <span class="miss">(${t.miss} without price)</span>`:''}</span><b class="num" style="font-size:22px">${peso(t.amt)}</b></div>
+    ${t.kg?`<table class="sumt" style="margin:0 0 12px"><tr><td>Good</td><td class="num" style="text-align:right">${fmtKg(t.gKg)} kg</td><td class="num">${peso(t.gAmt)}</td></tr><tr><td>Reject</td><td class="num" style="text-align:right">${fmtKg(t.rKg)} kg</td><td class="num">${peso(t.rAmt)}</td></tr></table>`:''}
+    <button class="pri wide" id="oNew" style="margin:0">+ New receipt</button>
+    ${rs.length?rs.map(r=>`<div class="grp"><h3 class="tap" data-orc="${esc(r.id)}" style="cursor:pointer"><span>#${esc(r.no||'-')} ${esc(r.buyer||'No name')}</span><span class="num">${peso(rcptAmt(r))}</span></h3>
+      ${r.lines.map(l=>`<div class="ent tap" data-oln="${esc(r.id)}|${esc(l.id)}"><div class="w"><b>${esc(lineLbl(l))}</b><span class="num">${l.w.map(fmtKg).join(' + ')}${l.w.length>1?' = '+fmtKg(lineKg(l)):''} kg &times; ${l.price>0?peso(l.price):'<span class="miss">no price</span>'}</span></div><b class="num">${peso(lineAmt(l))}</b></div>`).join('')}
+      <button class="sec wide" data-oadd="${esc(r.id)}" style="margin-top:6px">+ Add fish to #${esc(r.no||'')}</button></div>`).join('')
+      :'<p class="hint" style="margin-top:12px">No receipts yet. Each receipt can have several fish. Tap a receipt name to change or delete it.</p>'}`;
+}
+$('#outv').addEventListener('click',e=>{if(e.target.id==='oNew')return openRcpt();const a=e.target.closest('[data-oadd]');if(a)return openLine(a.dataset.oadd);
+  const h=e.target.closest('[data-orc]');if(h)return openRcpt(h.dataset.orc);const l=e.target.closest('[data-oln]');if(l){const [r,i]=l.dataset.oln.split('|');openLine(r,i)}});
+const nextRcpt=()=>{const last=[...S.out].sort((a,b)=>b.t-a.t).find(r=>/^\d+$/.test(r.no));return last?String(+last.no+1):''};
+function openRcpt(id){const ed=id?S.out.find(r=>r.id===id):null;const buyers=[...new Set(S.out.map(r=>r.buyer).filter(Boolean))];
+  openSheet(`<h2>${ed?'Edit receipt':'New receipt'}</h2>
+    <div class="rrow"><div><label class="f" for="oNo">Receipt no.</label><input id="oNo" inputmode="numeric" maxlength="12" autocomplete="off" value="${esc(ed?ed.no:nextRcpt())}"></div>
+    <div><label class="f" for="oBy">Buyer</label><input id="oBy" list="oByL" maxlength="40" autocomplete="off" value="${esc(ed?ed.buyer:'')}" placeholder="Name"><datalist id="oByL">${buyers.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div></div>
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="oOk">${ed?'Save':'Next: add fish'}</button></div>
+    ${ed?'<button class="dng wide" id="oDel">Delete receipt</button>':''}`);
+  if(!ed)setTimeout(()=>$('#oBy').focus(),250);
+  $('#sheet').onclick=e=>{
+    if(e.target.id==='oDel'){const i=S.out.indexOf(ed);S.out.splice(i,1);save();render();closeSheet();toast('Receipt deleted',()=>{S.out.splice(i,0,ed)});return}
+    if(e.target.id!=='oOk')return;const no=$('#oNo').value.trim(),by=$('#oBy').value.trim();
+    if(!by){toast('Enter the buyer');$('#oBy').focus();return}
+    if(no&&S.out.some(r=>r!==ed&&r.arr===cur&&r.no===no)){toast('Receipt '+no+' is already in this arrival');return}
+    if(ed){const old={no:ed.no,buyer:ed.buyer};Object.assign(ed,{no,buyer:by});save();render();closeSheet();toast('Saved',()=>Object.assign(ed,old));return}
+    const r={id:uid(),arr:cur,t:Date.now(),no,buyer:by,lines:[]};S.out.push(r);save();render();openLine(r.id)};
+  $('#oBy').onkeydown=e=>{if(e.key==='Enter')$('#oOk').click()};
+}
+function openLine(rid,lid){const r=S.out.find(x=>x.id===rid);if(!r)return;const ed=lid?r.lines.find(l=>l.id===lid):null;
+  let size=ed?ed.size||'':'',grade=ed?ed.grade:'G';const spSel=ed?ed.sp:((S.species[0]||{}).id||'');
+  openSheet(`<h2>${ed?'Edit fish':'Add fish'} &middot; #${esc(r.no)} ${esc(r.buyer)}</h2>
+    <label class="f">Grade</label><div class="seg" id="oGr">${GRADES.map(([k,l])=>`<button type="button" data-g="${k}" class="${k===grade?'on':''}">${l}</button>`).join('')}</div>
+    <label class="f" for="oFi">Fish</label><select id="oFi">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===spSel?' selected':''}>${esc(x.name)}</option>`).join('')}<option value=""${spSel===''?' selected':''}>Mixed</option></select>
+    <label class="f">Size</label><div class="seg" id="oSz">${['',...SIZES].map(z=>`<button type="button" data-z="${z}" class="${z===size?'on':''}">${z||'None'}</button>`).join('')}</div>
+    <label class="f" for="oW">Kilos</label><div class="wrow"><input id="oW" inputmode="decimal" autocomplete="off" value="${ed?ed.w.join(' + '):''}" placeholder="0"><button type="button" class="sec" id="oPlus" aria-label="Add another weighing">+ weigh</button></div>
+    <p class="hint" style="margin:4px 0 0">Weighed more than once? Tap "+ weigh" between weights, e.g. 6 + 5 + 5.</p>
+    <label class="f" for="oPr">Price per kg</label><input id="oPr" inputmode="decimal" autocomplete="off" value="${ed&&ed.price>0?ed.price:''}" placeholder="&#8369;">
+    <p class="det" id="oAm" style="margin-top:10px"></p>
+    <div class="row2"><button class="sec" data-close>${ed?'Cancel':'Done'}</button><button class="pri" id="lOk">${ed?'Save':'Add'}</button></div>
+    ${ed?'<button class="dng wide" id="lDel">Delete</button>':''}`);
+  const calc=()=>{const w=parseW($('#oW').value),p=parseFloat(String($('#oPr').value).replace(',','.'));
+    $('#oAm').innerHTML=w?`<b class="num">${fmtKg(w.reduce((m,x)=>m+x,0))} kg</b>${p>0?` &times; ${peso(p)} = <b class="num">${peso(w.reduce((m,x)=>m+x,0)*p)}</b>`:''}`:''};
+  const lastPrice=()=>{if($('#oPr').dataset.typed)return;let p=null;for(const x of [...S.out].sort((a,b)=>b.t-a.t))for(const l of [...x.lines].reverse())if(!p&&l.sp===$('#oFi').value&&(l.size||'')===size&&l.grade===grade&&l.price>0)p=l.price;$('#oPr').value=p||'';calc()};
+  if(!ed)lastPrice();calc();
+  $('#oPr').addEventListener('input',()=>{$('#oPr').dataset.typed='1';calc()});$('#oW').addEventListener('input',calc);$('#oFi').addEventListener('change',lastPrice);
+  if(!ed)setTimeout(()=>$('#oW').focus(),250);
+  $('#sheet').onclick=e=>{const z=e.target.closest('[data-z]'),g=e.target.closest('[data-g]');
+    if(z){size=z.dataset.z;for(const b of $('#oSz').children)b.classList.toggle('on',b.dataset.z===size);lastPrice();return}
+    if(g){grade=g.dataset.g;for(const b of $('#oGr').children)b.classList.toggle('on',b.dataset.g===grade);
+      if(grade!=='G'){size='';for(const b of $('#oSz').children)b.classList.toggle('on',b.dataset.z==='')}if(grade==='DUROG')$('#oFi').value='';lastPrice();return}
+    if(e.target.id==='oPlus'){const v=$('#oW').value.trim();if(v&&!/\+$/.test(v))$('#oW').value=v+' + ';$('#oW').focus();return}
+    if(e.target.id==='lDel'){const i=r.lines.indexOf(ed);r.lines.splice(i,1);save();render();closeSheet();toast('Deleted '+lineLbl(ed),()=>{r.lines.splice(i,0,ed)});return}
+    if(e.target.id!=='lOk')return;
+    const w=parseW($('#oW').value.replace(/\+\s*$/,''));if(!w){toast('Enter the kilos');$('#oW').focus();return}
+    const pr=parseFloat(String($('#oPr').value).replace(',','.'));const rec={sp:$('#oFi').value,size,grade,w,price:pr>0?pr:0};
+    if(ed){const old={...ed};Object.assign(ed,rec);save();render();closeSheet();toast('Saved',()=>Object.assign(ed,old));return}
+    const l={id:uid(),t:Date.now(),...rec};r.lines.push(l);save();render();buzz();
+    toast(`+${fmtKg(lineKg(l))} kg ${lineLbl(l)} · #${r.no}`,()=>{const i=r.lines.indexOf(l);if(i>=0)r.lines.splice(i,1)});
+    $('#oW').value='';$('#oPr').dataset.typed='';$('#oPr').value='';lastPrice();$('#oW').focus()};
+}
+function outRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Receipt no.','Buyer','Fish','Size','Grade','Weighings','Kilos','Price per kg','Amount']];
+  for(const a of arrs){const rs=S.out.filter(r=>r.arr===a.id).sort((p,q)=>p.t-q.t);if(!rs.length)continue;const h=[a.date,a.boat,a.catchNo||''];
+    for(const r of rs)for(const l of r.lines)rows.push([...h,r.no,r.buyer,l.sp?spName(l.sp):(l.grade==='DUROG'?'':'Mixed'),l.size||'',gradeName(l.grade),l.w.join(' + '),r2(lineKg(l)),l.price>0?l.price:'',l.price>0?+lineAmt(l).toFixed(2):'']);
+    const t=outTot(a.id);rows.push([...h,'','','GOOD TOTAL','','','',r2(t.gKg),'',+t.gAmt.toFixed(2)]);rows.push([...h,'','','REJECT TOTAL','','','',r2(t.rKg),'',+t.rAmt.toFixed(2)]);rows.push([...h,'','','TOTAL','','','',r2(t.kg),'',+t.amt.toFixed(2)])}
+  return rows}
+
+/* ---------- Time record (crew hours and pay) ---------- */
+const TT=[['REG','Regular'],['OT','Overtime'],['ND','Night diff']];
+const hm=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
+const tHrs=x=>{let d=hm(x.out)-hm(x.in);if(d<=0)d+=1440;return Math.max(0,d/60-(x.brk||0))};
+const fmtHM=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h%12)||12)+':'+pad2(m)+(h<12?' AM':' PM')};
+const shortDay=k=>k?parseDay(k).toLocaleDateString('en-PH',{month:'short',day:'numeric'}):'';
+const hrRate=type=>S.rates.dayRate/S.rates.dayHrs*(type==='OT'?S.rates.ot/100:type==='ND'?S.rates.nd/100:1);
+const fmtH=h=>fmtKg(h)+' h';
+function timeTot(list){const t={REG:0,OT:0,ND:0,pREG:0,pOT:0,pND:0,pay:0};for(const x of list){const h=tHrs(x),p=h*hrRate(x.type);t[x.type]+=h;t['p'+x.type]+=p;t.pay+=p}return t}
+const trList=arr=>S.tr.filter(x=>x.arr===arr).sort((p,q)=>(p.date+p.in)<(q.date+q.in)?-1:(p.date+p.in)>(q.date+q.in)?1:p.t-q.t);
+function renderTime(){const a=getArr(cur),tr=a.trip||{},es=trList(cur),t=timeTot(es);const named=es.some(x=>x.name);
+  const when=(d,tm)=>d||tm?esc((d?shortDay(d):'')+(tm?' '+fmtHM(tm):'')):'<span class="miss">not set</span>';
+  $('#trv').innerHTML=`<h2>Time record</h2>
+    <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span>${tr.sleep?`<span>Hours of sleep <b class="num">${esc(tr.sleep)}</b></span>`:''}<small>Tap to change</small></button>
+    ${es.length?`<table class="sumt" style="margin:4px 0 12px">${TT.map(([k,l])=>t[k]?`<tr><td>${l}</td><td class="num" style="text-align:right">${fmtH(t[k])}</td><td class="num">${peso(t['p'+k])}</td></tr>`:'').join('')}
+      <tr class="big"><td>Total pay</td><td></td><td class="num">${peso(t.pay)}</td></tr></table>`:''}
+    <button class="pri wide" id="trAdd" style="margin:0">+ Add time</button>
+    ${es.length?[...groupBy(es,'name')].map(([n,xs])=>`<div class="grp">${named?`<h3><span>${esc(n||'No name')}</span><span class="num">${fmtH(xs.reduce((m,x)=>m+tHrs(x),0))} &middot; ${peso(timeTot(xs).pay)}</span></h3>`:''}
+      ${xs.map(x=>`<div class="ent tap" data-tr="${esc(x.id)}"><div class="w"><b>${esc(shortDay(x.date))} &middot; ${x.type}</b><span class="num">${fmtHM(x.in)} &ndash; ${fmtHM(x.out)}${x.brk?` &middot; ${fmtKg(x.brk)} h break`:''}</span></div><b class="num">${fmtH(tHrs(x))}</b></div>`).join('')}</div>`).join('')
+      :`<p class="hint" style="margin-top:12px">Add a row for each work period: Regular, Overtime or Night diff. Pay uses &#8369;${fmtKg(S.rates.dayRate)} a day for ${fmtKg(S.rates.dayHrs)} hours (Menu &rarr; Settings &rarr; Summary rates).</p>`}`;
+}
+$('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))return openTrip();if(e.target.id==='trAdd')return openTime();const r=e.target.closest('[data-tr]');if(r)openTime(r.dataset.tr)});
+function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
+  openSheet(`<h2>Trip times</h2>
+    <div class="rrow2"><div><label class="f" for="tdD">Departure date</label><input id="tdD" type="date" value="${esc(tr.depD||'')}"></div><div><label class="f" for="tdT">Time</label><input id="tdT" type="time" value="${esc(tr.depT||'')}"></div></div>
+    <div class="rrow2"><div><label class="f" for="taD">Arrival date</label><input id="taD" type="date" value="${esc(tr.arrD||a.date)}"></div><div><label class="f" for="taT">Time</label><input id="taT" type="time" value="${esc(tr.arrT||'')}"></div></div>
+    <label class="f" for="tsl">Hours of sleep</label><input id="tsl" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(tr.sleep||'')}" placeholder="Optional">
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tpOk">Save</button></div>`);
+  $('#tpOk').onclick=()=>{const old=a.trip;a.trip={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value,sleep:$('#tsl').value.trim()};save();render();closeSheet();toast('Trip times saved',()=>{a.trip=old})}}
+function openTime(id){const ed=id?S.tr.find(x=>x.id===id):null;const a=getArr(cur);const last=trList(cur).slice(-1)[0]||{};
+  let type=ed?ed.type:'REG';const names=[...new Set([...S.workers.map(w=>w.name),...S.tr.map(x=>x.name).filter(Boolean)])];
+  openSheet(`<h2>${ed?'Edit time':'Add time'}</h2>
+    <label class="f">Type</label><div class="seg" id="tTy">${TT.map(([k,l])=>`<button type="button" data-t="${k}" class="${k===type?'on':''}">${l}</button>`).join('')}</div>
+    <div class="rrow2"><div><label class="f" for="tDt">Date</label><input id="tDt" type="date" value="${esc(ed?ed.date:(last.date||(a.trip&&a.trip.depD)||a.date))}"></div>
+    <div><label class="f" for="tBr">Break (hours)</label><input id="tBr" inputmode="decimal" autocomplete="off" value="${ed?(ed.brk||0):1}"></div></div>
+    <div class="rrow2"><div><label class="f" for="tIn">Time in</label><input id="tIn" type="time" value="${esc(ed?ed.in:'')}"></div><div><label class="f" for="tOut">Time out</label><input id="tOut" type="time" value="${esc(ed?ed.out:'')}"></div></div>
+    <label class="f" for="tNm">Name <span style="font-weight:400">(optional)</span></label><input id="tNm" list="tNmL" maxlength="40" autocomplete="off" value="${esc(ed?ed.name||'':(last.name||''))}" placeholder="Leave blank for the whole crew"><datalist id="tNmL">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <p class="det" id="tHr" style="margin-top:10px"></p>
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tOk">${ed?'Save':'Add'}</button></div>
+    ${ed?'<button class="dng wide" id="tDel">Delete</button>':''}`);
+  const rec=()=>({type,date:$('#tDt').value,in:$('#tIn').value,out:$('#tOut').value,brk:Math.max(0,parseFloat(String($('#tBr').value).replace(',','.'))||0),name:$('#tNm').value.trim()});
+  const calc=()=>{const x=rec();$('#tHr').innerHTML=x.in&&x.out?`<b class="num">${fmtH(tHrs(x))}</b> &times; ${peso(hrRate(type))}/h = <b class="num">${peso(tHrs(x)*hrRate(type))}</b>${hm(x.out)<=hm(x.in)?' &middot; ends next day':''}`:''};
+  for(const i of ['tIn','tOut','tBr'])$('#'+i).addEventListener('input',calc);$('#tBr').addEventListener('input',()=>{$('#tBr').dataset.typed='1'});calc();
+  $('#sheet').onclick=e=>{const b=e.target.closest('[data-t]');
+    if(b){type=b.dataset.t;for(const c of $('#tTy').children)c.classList.toggle('on',c.dataset.t===type);if(!$('#tBr').dataset.typed&&!ed)$('#tBr').value=type==='REG'?1:0;calc();return}
+    if(e.target.id==='tDel'){const i=S.tr.indexOf(ed);S.tr.splice(i,1);save();render();closeSheet();toast('Time deleted',()=>{S.tr.splice(i,0,ed)});return}
+    if(e.target.id!=='tOk')return;const x=rec();if(!x.date){toast('Pick the date');return}if(!x.in||!x.out){toast('Enter time in and time out');return}
+    if(ed){const old={...ed};Object.assign(ed,x);save();render();closeSheet();toast('Saved',()=>Object.assign(ed,old));return}
+    const n={id:uid(),arr:cur,t:Date.now(),...x};S.tr.push(n);save();render();closeSheet();buzz();toast(`+${fmtH(tHrs(n))} ${n.type}${n.name?' · '+n.name:''}`,()=>{const i=S.tr.indexOf(n);if(i>=0)S.tr.splice(i,1)})};
+}
+function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Name','Date','Type','Time in','Time out','Break hrs','Hours','Rate per hour','Pay']];
+  for(const a of arrs){const tr=a.trip||{},es=trList(a.id);if(!es.length&&!tr.depD&&!tr.arrT)continue;
+    const h=[a.date,a.boat,a.catchNo||'',[tr.depD,tr.depT].filter(Boolean).join(' '),[tr.arrD,tr.arrT].filter(Boolean).join(' '),tr.sleep||''];
+    for(const x of es)rows.push([...h,x.name||'',x.date,x.type,x.in,x.out,x.brk||0,r2(tHrs(x)),r2(hrRate(x.type)),+(tHrs(x)*hrRate(x.type)).toFixed(2)]);
+    const t=timeTot(es);if(es.length)rows.push([...h,'','','TOTAL','','','',r2(t.REG+t.OT+t.ND),'',+t.pay.toFixed(2)]);else rows.push(h)}
+  return rows}
 
 function renderLog(){
   const es=S.entries.filter(e=>e.arr===cur).sort((a,b)=>a.t-b.t);
@@ -532,9 +675,9 @@ function openEditArr(){
     else if(e.target.id==='aDel'){const n=S.entries.filter(x=>x.arr===a.id).length;
       openSheet(`<h2>Delete this arrival?</h2><p class="hint">${esc(arrLabel(a))}. Its ${n} recorded entr${n===1?'y':'ies'} will be deleted too. You can undo right after.</p>
         <div class="row2"><button class="sec" data-close>Keep it</button><button class="dng" id="yDel">Delete</button></div>`);
-      $('#sheet').onclick=ev=>{if(ev.target.id!=='yDel')return;const oldA=S.arrivals,oldE=S.entries,oldL=S.lb,oldK=S.kw,prev=cur;
-        S.arrivals=S.arrivals.filter(x=>x.id!==a.id);S.entries=S.entries.filter(x=>x.arr!==a.id);S.lb=S.lb.filter(x=>x.arr!==a.id);S.kw=S.kw.filter(x=>x.arr!==a.id);setCur((sortedArr()[0]||{}).id||null);render();closeSheet();
-        toast('Arrival deleted',()=>{S.arrivals=oldA;S.entries=oldE;S.lb=oldL;S.kw=oldK;setCur(prev)})}}};
+      $('#sheet').onclick=ev=>{if(ev.target.id!=='yDel')return;const oldA=S.arrivals,oldE=S.entries,oldL=S.lb,oldK=S.kw,oldO=S.out,oldT=S.tr,prev=cur;
+        S.arrivals=S.arrivals.filter(x=>x.id!==a.id);S.entries=S.entries.filter(x=>x.arr!==a.id);S.lb=S.lb.filter(x=>x.arr!==a.id);S.kw=S.kw.filter(x=>x.arr!==a.id);S.out=S.out.filter(x=>x.arr!==a.id);S.tr=S.tr.filter(x=>x.arr!==a.id);setCur((sortedArr()[0]||{}).id||null);render();closeSheet();
+        toast('Arrival deleted',()=>{S.arrivals=oldA;S.entries=oldE;S.lb=oldL;S.kw=oldK;S.out=oldO;S.tr=oldT;setCur(prev)})}}};
 }
 $('#bDays').onclick=openDays;
 $('#dLbl').onclick=openEditArr;
@@ -597,14 +740,17 @@ function openRates(){const R=S.rates;
     ${f('rB','LB tiers',tierTxt(R.lb3))}
     <p class="hint" style="margin:6px 0 0">Both are multiplied by the number of lightboats entered for each arrival.</p>
     <div class="row2" style="margin-top:0"><div>${f('rBB','Bit-Bit %',R.bitbit)}</div><div>${f('rI','Icebacker &#8369; per kg',R.icePeso)}</div></div>
+    <label class="f" style="margin-top:18px">Time record pay</label>
+    <div class="row2" style="margin-top:0"><div>${f('rDR','Daily rate &#8369;',R.dayRate)}</div><div>${f('rDH','Hours per day',R.dayHrs)}</div></div>
+    <div class="row2" style="margin-top:0"><div>${f('rOT','Overtime % of hourly',R.ot)}</div><div>${f('rND','Night diff % of hourly',R.nd)}</div></div>
     <div class="row2"><button class="sec" id="rDef">Reset to defaults</button><button class="pri" id="rOk">Save</button></div>
     <button class="sec wide" data-close>Cancel</button>`);
   for(const id of ['rL','rB'])$('#'+id).setAttribute('inputmode','text');
   $('#rDef').onclick=()=>{const old=S.rates;S.rates=JSON.parse(JSON.stringify(DEF_RATES));save();render();closeSheet();toast('Rates reset',()=>{S.rates=old})};
   $('#rOk').onclick=()=>{const n=id=>parseFloat($('#'+id).value);const L=parseTier($('#rL').value),B=parseTier($('#rB').value);
-    const nr={service:n('rS'),serviceRound:n('rSR'),lantsa:L,lb3:B,bitbit:n('rBB'),icePeso:n('rI')};
+    const nr={service:n('rS'),serviceRound:n('rSR'),lantsa:L,lb3:B,bitbit:n('rBB'),icePeso:n('rI'),dayRate:n('rDR'),dayHrs:n('rDH'),ot:n('rOT'),nd:n('rND')};
     if(!L||!B){toast('Check the tiers, e.g. 4000:40, 6000:80, above:200');return}
-    if(!(nr.serviceRound>0)||[nr.service,nr.bitbit,nr.icePeso].some(v=>!(v>=0))){toast('Check the numbers');return}
+    if(!(nr.serviceRound>0)||!(nr.dayHrs>0)||[nr.service,nr.bitbit,nr.icePeso,nr.dayRate,nr.ot,nr.nd].some(v=>!(v>=0))){toast('Check the numbers');return}
     const old=S.rates;S.rates=nr;save();render();closeSheet();toast('Rates saved',()=>{S.rates=old})}}
 function lbRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Lightboat','Fish','Size','Kilos','Time added']];
   for(const a of arrs)S.lb.filter(x=>x.arr===a.id).sort((p,q)=>p.t-q.t).forEach(x=>rows.push([a.date,a.boat,a.catchNo||'',x.boat,spName(x.sp),x.size||'',x.kg,fmtTime(x.t)]));return rows}
@@ -640,7 +786,9 @@ function openMenu(){
     <button class="sec wide" id="m5">Attendance for this arrival</button>
     <button class="sec wide" id="m7">Lightboat for this arrival</button>
     <button class="sec wide" id="m8">Kawil for this arrival</button>
-    <button class="sec wide" id="m9">Summary for this arrival</button>`:''}
+    <button class="sec wide" id="m9">Summary for this arrival</button>
+    <button class="sec wide" id="m10">Out isda for this arrival</button>
+    <button class="sec wide" id="m11">Time record for this arrival</button>`:''}
     <button class="sec wide" id="m2">Totals for all arrivals</button>
     <button class="sec wide" id="m3">Every tub, all arrivals</button>
     <button class="sec wide" id="m6">Attendance, all arrivals</button>
@@ -663,7 +811,9 @@ function openMenu(){
     $('#m5').onclick=()=>deliver(`attendance-${fileTag(ca)}.csv`,toCsv(withCo(attRows([ca]))),'text/csv');
     $('#m7').onclick=()=>deliver(`lightboat-${fileTag(ca)}.csv`,toCsv(withCo(lbRows([ca]))),'text/csv');
     $('#m8').onclick=()=>deliver(`kawil-${fileTag(ca)}.csv`,toCsv(withCo(kwRows([ca]))),'text/csv');
-    $('#m9').onclick=()=>deliver(`summary-${fileTag(ca)}.csv`,toCsv(withCo(sumRows([ca]))),'text/csv')}
+    $('#m9').onclick=()=>deliver(`summary-${fileTag(ca)}.csv`,toCsv(withCo(sumRows([ca]))),'text/csv');
+    $('#m10').onclick=()=>deliver(`out-isda-${fileTag(ca)}.csv`,toCsv(withCo(outRows([ca]))),'text/csv');
+    $('#m11').onclick=()=>deliver(`time-record-${fileTag(ca)}.csv`,toCsv(withCo(trRows([ca]))),'text/csv')}
   $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(withCo(attRows(allArr))),'text/csv');
   $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(withCo(summaryRows(allArr))),'text/csv');
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
@@ -678,7 +828,7 @@ function openMenu(){
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
-      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,sp:S.sp,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,lb:o.lb,kw:o.kw,lightboats:o.lightboats,rates:o.rates,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,sp:S.sp,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,lb:o.lb,kw:o.kw,out:o.out,tr:o.tr,lightboats:o.lightboats,rates:o.rates,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
     catch(err){toast('That file is not a Fish Counter backup')}};
 }
 $('#bMenu').onclick=openMenu;
@@ -697,9 +847,11 @@ function arrFiles(a){const tag=fileTag(a)+(a.catchNo?'-catch'+a.catchNo:'');retu
   [`attendance-${tag}.csv`,toCsv(withCo(attRows([a])))],
   [`summary-${tag}.csv`,toCsv(withCo(sumRows([a])))],
   ...(S.lb.some(x=>x.arr===a.id)?[[`lightboat-${tag}.csv`,toCsv(withCo(lbRows([a])))]]:[]),
-  ...(S.kw.some(x=>x.arr===a.id)?[[`kawil-${tag}.csv`,toCsv(withCo(kwRows([a])))]]:[])]}
+  ...(S.kw.some(x=>x.arr===a.id)?[[`kawil-${tag}.csv`,toCsv(withCo(kwRows([a])))]]:[]),
+  ...(S.out.some(x=>x.arr===a.id)?[[`out-isda-${tag}.csv`,toCsv(withCo(outRows([a])))]]:[]),
+  ...(S.tr.some(x=>x.arr===a.id)||a.trip?[[`time-record-${tag}.csv`,toCsv(withCo(trRows([a])))]]:[])]}
 const arrHash=a=>hashStr(arrFiles(a).map(f=>f[1]).join('\n'));
-const hasData=a=>S.entries.some(e=>e.arr===a.id)||present(a)>0||S.lb.some(x=>x.arr===a.id)||S.kw.some(x=>x.arr===a.id);
+const hasData=a=>S.entries.some(e=>e.arr===a.id)||present(a)>0||S.lb.some(x=>x.arr===a.id)||S.kw.some(x=>x.arr===a.id)||S.out.some(x=>x.arr===a.id)||S.tr.some(x=>x.arr===a.id);
 const spPending=a=>hasData(a)&&a.spHash!==arrHash(a);
 const spPendingList=()=>S.arrivals.filter(spPending);
 function spStatus(){if(!spOn())return 'not set up';const n=spPendingList().length;
