@@ -184,12 +184,12 @@ const fmtTime=t=>new Date(t).toLocaleTimeString('en-PH',{hour:'numeric',minute:'
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}};
 
 /* Summary shares: same steps as the workbook's Summary sheet. A tier list [[limit,value],...] gives value for amounts below limit; the last (limit null) applies above. */
-const DEF_RATES={service:2,serviceRound:1000,lantsa:[[4000,40],[6000,80],[8000,120],[10000,160],[null,200]],lb3:[[4000,30],[null,160]],bitbit:5,ice:25};
+const DEF_RATES={service:2,serviceRound:1000,lantsa:[[4000,40],[6000,80],[8000,120],[10000,160],[null,200]],lb3:[[4000,30],[null,160]],bitbit:5,icePeso:0.25};
 let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],lb:[],kw:[],cur:null};
 let storageOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
 function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.lb))S.lb=[];if(!Array.isArray(S.kw))S.kw=[];if(!Array.isArray(S.lightboats))S.lightboats=[];
-if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!Array.isArray(S.workers))S.workers=[];
+if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!(S.rates.icePeso>=0)){S.rates.icePeso=S.rates.ice>=0?S.rates.ice/100:0.25;delete S.rates.ice}if(!Array.isArray(S.workers))S.workers=[];
 if(!S.company||typeof S.company!=='object')S.company={name:'',address:''};
 if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
 for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
@@ -569,7 +569,7 @@ function summary(arr){const R=S.rates,c=totals(arr).kg,n=lbCount(arr);
   const service=Math.floor(c/R.serviceRound)*R.serviceRound*R.service/100,a1=c-service;
   const lantsa=tier(R.lantsa,a1)*n,a2=a1-lantsa;
   const lb3=tier(R.lb3,a2)*n,a3=a2-lb3;
-  const bit=a3*R.bitbit/100,total=a3-bit,ice=c*R.ice/100;
+  const bit=a3*R.bitbit/100,total=a3-bit,ice=c*R.icePeso;
   return {n,common:c,service,a1,lantsa,a2,lb3,a3,bit,total,ice,lb:lbKg(arr),kw:kwKg(arr)}}
 const fmt2=n=>(Math.round(n*100)/100+0).toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});
 function renderSum(){const x=summary(cur),R=S.rates;if(!x.common){$('#sumv').innerHTML='<h2>Summary</h2><p class="hint">Shares are worked out here once Common tubs are counted.</p>';return}
@@ -578,13 +578,12 @@ function renderSum(){const x=summary(cur),R=S.rates;if(!x.common){$('#sumv').inn
   <p class="det" style="margin:8px 0 0">Lightboats this arrival: <b class="num">${x.n}</b> &middot; tap the arrival name at the top to change</p>
   <table class="sumt">${row('Total kilos (Common)',x.common)}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}
   ${row(`${x.n}LB B.LANTSA`,-x.lantsa)}${row(`${x.n}LB`,-x.lb3)}
-  ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}${row(`Icebacker (${R.ice}% of Common)`,x.ice)}
-  ${x.lb||x.kw?row('Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw):''}</table>`;
+  ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}${x.lb||x.kw?row('Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw):''}<tr class="big"><td>Icebacker <span style="font-weight:400;font-size:14px">(${peso(R.icePeso)}/kg)</span></td><td class="num">${peso(x.ice)}</td></tr></table>`;
 }
-function sumRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Item','Kilos']];
+function sumRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Item','Amount','Unit']];
   for(const a of arrs){const x=summary(a.id);if(!x.common&&!x.lb&&!x.kw)continue;const h=[a.date,a.boat,a.catchNo||''];
-    [['Lightboats',x.n],['Total kilos (Common)',x.common],['Service',x.service],['After service',x.a1],[x.n+'LB B.LANTSA',x.lantsa],['After '+x.n+'LB B.LANTSA',x.a2],[x.n+'LB',x.lb3],['After '+x.n+'LB',x.a3],['Bit-Bit',x.bit],['Total',x.total],['Icebacker',x.ice],['Lightboat kilos',x.lb],['Kawil kilos',x.kw],['Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw]]
-      .forEach(([k,v])=>rows.push([...h,k,r2(v)]))}
+    [['Lightboats',x.n],['Total kilos (Common)',x.common],['Service',x.service],['After service',x.a1],[x.n+'LB B.LANTSA',x.lantsa],['After '+x.n+'LB B.LANTSA',x.a2],[x.n+'LB',x.lb3],['After '+x.n+'LB',x.a3],['Bit-Bit',x.bit],['Total',x.total],['Lightboat kilos',x.lb],['Kawil kilos',x.kw],['Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw],['Icebacker',x.ice,'peso']]
+      .forEach(([k,v,u])=>rows.push([...h,k,u==='peso'?Math.round(v*100)/100:r2(v),u||(k==='Lightboats'?'':'kg')]))}
   return rows}
 const tierTxt=l=>l.map(([lim,v])=>lim==null?`above:${v}`:`${lim}:${v}`).join(', ');
 function parseTier(t){const out=[];for(const part of t.split(',').map(x=>x.trim()).filter(Boolean)){const [a,b]=part.split(':').map(x=>x.trim());const v=parseFloat(b);if(!(v>=0))return null;
@@ -597,15 +596,15 @@ function openRates(){const R=S.rates;
     ${f('rL','LB B.LANTSA tiers',tierTxt(R.lantsa),'Below 4000 kg gives 40, and so on. "above" is for anything higher.')}
     ${f('rB','LB tiers',tierTxt(R.lb3))}
     <p class="hint" style="margin:6px 0 0">Both are multiplied by the number of lightboats entered for each arrival.</p>
-    <div class="row2" style="margin-top:0"><div>${f('rBB','Bit-Bit %',R.bitbit)}</div><div>${f('rI','Icebacker %',R.ice)}</div></div>
+    <div class="row2" style="margin-top:0"><div>${f('rBB','Bit-Bit %',R.bitbit)}</div><div>${f('rI','Icebacker &#8369; per kg',R.icePeso)}</div></div>
     <div class="row2"><button class="sec" id="rDef">Reset to defaults</button><button class="pri" id="rOk">Save</button></div>
     <button class="sec wide" data-close>Cancel</button>`);
   for(const id of ['rL','rB'])$('#'+id).setAttribute('inputmode','text');
   $('#rDef').onclick=()=>{const old=S.rates;S.rates=JSON.parse(JSON.stringify(DEF_RATES));save();render();closeSheet();toast('Rates reset',()=>{S.rates=old})};
   $('#rOk').onclick=()=>{const n=id=>parseFloat($('#'+id).value);const L=parseTier($('#rL').value),B=parseTier($('#rB').value);
-    const nr={service:n('rS'),serviceRound:n('rSR'),lantsa:L,lb3:B,bitbit:n('rBB'),ice:n('rI')};
+    const nr={service:n('rS'),serviceRound:n('rSR'),lantsa:L,lb3:B,bitbit:n('rBB'),icePeso:n('rI')};
     if(!L||!B){toast('Check the tiers, e.g. 4000:40, 6000:80, above:200');return}
-    if(!(nr.serviceRound>0)||[nr.service,nr.bitbit,nr.ice].some(v=>!(v>=0))){toast('Check the numbers');return}
+    if(!(nr.serviceRound>0)||[nr.service,nr.bitbit,nr.icePeso].some(v=>!(v>=0))){toast('Check the numbers');return}
     const old=S.rates;S.rates=nr;save();render();closeSheet();toast('Rates saved',()=>{S.rates=old})}}
 function lbRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Lightboat','Fish','Size','Kilos','Time added']];
   for(const a of arrs)S.lb.filter(x=>x.arr===a.id).sort((p,q)=>p.t-q.t).forEach(x=>rows.push([a.date,a.boat,a.catchNo||'',x.boat,spName(x.sp),x.size||'',x.kg,fmtTime(x.t)]));return rows}
