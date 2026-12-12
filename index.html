@@ -47,7 +47,6 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .ent.tap{cursor:pointer}.miss{color:var(--red)}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:46px;padding:0 16px;background:var(--bg);border:2px solid var(--line);font-weight:700}.seg button.on{background:var(--sea2);color:#fff;border-color:var(--sea2)}
 #kgIn,#prIn{font-size:28px;font-weight:800;text-align:center}
-#lbm,#lbp{font-size:26px;min-width:52px;padding:0}
 #att{margin-top:14px}
 .day #bNew{font-size:16px;font-weight:700;align-self:stretch}
 .day button.mid{flex:1;font-size:18px;font-weight:700;text-align:left;line-height:1.2;padding:8px 14px}
@@ -75,7 +74,8 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
 #acn{text-align:center;font-weight:700}
 select{font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:52px}
-.vrow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:10px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 5em 5.6em;gap:8px}
+#alb{text-align:center;font-weight:700}
 #apy{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:64px}
 .det{margin:0 0 10px;font-size:15px;color:var(--mut)}.det b{color:var(--ink);font-weight:600}
 .log h2{margin:0;font-size:20px}
@@ -332,8 +332,6 @@ function renderKW(){
       ${xs.map(x=>`<div class="ent tap" data-kw="${esc(x.id)}"><div class="w"><b>${esc(fishLbl(x))}</b><span class="num">${fmtKg(x.kg)} kg &times; ${x.price>0?peso(x.price):'<span class="miss">no price</span>'}</span></div><b class="num">${peso(amt(x))}</b></div>`).join('')}</div>`).join('')
       :'<p class="hint" style="margin-top:12px">No kawil yet. Tap a row later to add or change its price.</p>'}`;
 }
-$('#sumv').addEventListener('click',e=>{const d=e.target.id==='lbp'?1:e.target.id==='lbm'?-1:0;if(!d)return;const a=getArr(cur);if(!a)return;
-  const old=a.lbCount,n=Math.max(0,Math.min(20,lbCount(cur)+d));a.lbCount=n;save();buzz();render();toast(n+' lightboat'+(n===1?'':'s')+' this arrival',()=>{if(old===undefined)delete a.lbCount;else a.lbCount=old})});
 $('#lbv').addEventListener('click',e=>{if(e.target.id==='lbAdd')openKg('lb');else{const r=e.target.closest('[data-lb]');if(r)openKg('lb',r.dataset.lb)}});
 $('#kwv').addEventListener('click',e=>{if(e.target.id==='kwAdd')openKg('kw');else{const r=e.target.closest('[data-kw]');if(r)openKg('kw',r.dataset.kw)}});
 function openKg(kind,editId){
@@ -497,7 +495,8 @@ function arrForm(a){
   const opts=[...S.vessels];if(sel&&!opts.includes(sel))opts.unshift(sel);
   return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
     <div class="vrow"><div><label class="f" for="ab">Vessel</label><select id="ab">${opts.length?'':'<option value="">No vessels yet</option>'}${opts.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
-    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(sel))}" placeholder="1"></div></div>
+    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(sel))}" placeholder="1"></div>
+    <div><label class="f" for="alb">Lightboats</label><input id="alb" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(String(lbCount(a?a.id:'')))}"></div></div>
     ${S.vessels.length?'':'<p class="hint" style="margin-top:6px">Add your vessels in Menu &rarr; Vessels.</p>'}
     <div class="row2" style="margin-top:0"><div><label class="f" for="ar1">Primary recorder</label><input id="ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
       <div><label class="f" for="ar2">Secondary recorder</label><input id="ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
@@ -505,7 +504,7 @@ function arrForm(a){
     <label class="f" for="an">Notes (optional)</label><input id="an" maxlength="120" autocomplete="off" value="${esc(a?a.notes:'')}" placeholder="e.g. buyer, port">`;
 }
 function readForm(){return {date:$('#ad').value||dayKey(new Date()),boat:$('#ab').value.trim(),notes:$('#an').value.trim(),
-  catchNo:$('#acn').value.trim(),rec1:$('#ar1').value.trim(),rec2:$('#ar2').value.trim(),payao:$('#apy').value.trim()}}
+  catchNo:$('#acn').value.trim(),lbCount:(v=>v>=0?v:lbCount(''))(parseInt($('#alb').value,10)),rec1:$('#ar1').value.trim(),rec2:$('#ar2').value.trim(),payao:$('#apy').value.trim()}}
 /* next catch no. for a vessel = its highest catch no. + 1 */
 function nextCatch(boat,skipId){const n=S.arrivals.filter(x=>x.id!==skipId&&(x.boat||'').toLowerCase()===boat.toLowerCase()).map(x=>parseInt(x.catchNo,10)).filter(n=>n>0);return n.length?String(Math.max(...n)+1):(boat?'1':'')}
 function openNewArr(){
@@ -572,11 +571,11 @@ function summary(arr){const R=S.rates,c=totals(arr).kg,n=lbCount(arr);
   const lb3=tier(R.lb3,a2)*n,a3=a2-lb3;
   const bit=a3*R.bitbit/100,total=a3-bit,ice=c*R.ice/100;
   return {n,common:c,service,a1,lantsa,a2,lb3,a3,bit,total,ice,lb:lbKg(arr),kw:kwKg(arr)}}
-const fmt2=n=>(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmt2=n=>(Math.round(n*100)/100+0).toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});
 function renderSum(){const x=summary(cur),R=S.rates;if(!x.common){$('#sumv').innerHTML='<h2>Summary</h2><p class="hint">Shares are worked out here once Common tubs are counted.</p>';return}
   const row=(l,v,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="num">${fmt2(v)} kg</td></tr>`;
   $('#sumv').innerHTML=`<h2>Summary</h2><p class="hint" style="margin:2px 0 0">From the Common total. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>
-  <div class="lrow" style="margin-top:10px"><b>Lightboats this arrival</b><div class="seg" style="flex-wrap:nowrap;align-items:center"><button type="button" id="lbm" aria-label="Fewer lightboats">&minus;</button><b class="num" style="font-size:24px;min-width:1.6em;text-align:center">${x.n}</b><button type="button" id="lbp" aria-label="More lightboats">+</button></div></div>
+  <p class="det" style="margin:8px 0 0">Lightboats this arrival: <b class="num">${x.n}</b> &middot; tap the arrival name at the top to change</p>
   <table class="sumt">${row('Total kilos (Common)',x.common)}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}
   ${row(`${x.n}LB B.LANTSA`,-x.lantsa)}${row(`${x.n}LB`,-x.lb3)}
   ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}${row(`Icebacker (${R.ice}% of Common)`,x.ice)}
@@ -597,7 +596,7 @@ function openRates(){const R=S.rates;
     <div class="row2" style="margin-top:0"><div>${f('rS','Service %',R.service)}</div><div>${f('rSR','Service rounds down to',R.serviceRound)}</div></div>
     ${f('rL','LB B.LANTSA tiers',tierTxt(R.lantsa),'Below 4000 kg gives 40, and so on. "above" is for anything higher.')}
     ${f('rB','LB tiers',tierTxt(R.lb3))}
-    <p class="hint" style="margin:6px 0 0">Both are multiplied by the number of lightboats, set on each arrival's Summary.</p>
+    <p class="hint" style="margin:6px 0 0">Both are multiplied by the number of lightboats entered for each arrival.</p>
     <div class="row2" style="margin-top:0"><div>${f('rBB','Bit-Bit %',R.bitbit)}</div><div>${f('rI','Icebacker %',R.ice)}</div></div>
     <div class="row2"><button class="sec" id="rDef">Reset to defaults</button><button class="pri" id="rOk">Save</button></div>
     <button class="sec wide" data-close>Cancel</button>`);
