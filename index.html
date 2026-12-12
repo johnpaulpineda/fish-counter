@@ -406,7 +406,7 @@ function openDays(){
   const list=sortedArr();
   openSheet(`<h2>Boat arrivals</h2><p class="hint">Tap an arrival to open it.</p>
     <button class="pri wide" id="aNew" style="margin:0 0 12px">+ Start new arrival</button>
-    ${list.length?list.map(a=>{const t=totals(a.id);return `<button class="dayrow" data-a="${esc(a.id)}"${a.id===cur?' style="outline:3px solid var(--tub)"':''}><div><b>${esc(fmtDay(a.date))}${a.boat?' &middot; '+esc(a.boat):''}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</b><span class="num">${t.full} full tub${t.full===1?'':'s'} &middot; ${fmtKg(t.part)} kg partial${present(a)?` &middot; ${present(a)} worker${present(a)===1?'':'s'}`:''}${a.notes?' &middot; '+esc(a.notes):''}</span></div><b class="num">${fmtKg(t.kg)} kg</b></button>`}).join('')
+    ${list.length?list.map(a=>{const t=totals(a.id);return `<button class="dayrow" data-a="${esc(a.id)}"${a.id===cur?' style="outline:3px solid var(--tub)"':''}><div><b>${esc(fmtDay(a.date))}${a.boat?' &middot; '+esc(a.boat):''}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</b><span class="num">${t.full} full tub${t.full===1?'':'s'} &middot; ${fmtKg(t.part)} kg partial${present(a)?` &middot; ${present(a)} worker${present(a)===1?'':'s'}`:''}${a.notes?' &middot; '+esc(a.notes):''}${spOn()?(spPending(a)?' &middot; <span style="color:var(--red)">Not sent to SharePoint</span>':' &middot; Sent to SharePoint'):''}</span></div><b class="num">${fmtKg(t.kg)} kg</b></button>`}).join('')
       :'<p class="empty">No arrivals recorded yet.</p>'}
     <button class="sec wide" data-close>Close</button>`);
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){setCur(b.dataset.a);render();closeSheet()}else if(e.target.id==='aNew')openNewArr()};
@@ -513,6 +513,7 @@ function openMenu(){
     <label class="f">Settings</label>
     <button class="sec wide" id="mC" style="margin-top:0">Company: ${esc(S.company.name||'not set')}</button>
     <button class="sec wide" id="mV">Vessels (${S.vessels.length})</button>
+    <button class="sec wide" id="mS">SharePoint: ${esc(spStatus())}</button>
     <label class="f" for="tw">Full tub weight (kg)</label>
     <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
     <p class="hint" style="margin-top:6px">Changing this only affects tubs you add from now on.</p>
@@ -527,7 +528,7 @@ function openMenu(){
   $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(withCo(attRows(allArr))),'text/csv');
   $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(withCo(summaryRows(allArr))),'text/csv');
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
-  $('#mV').onclick=openVessels;
+  $('#mV').onclick=openVessels;$('#mS').onclick=openSP;
   $('#mC').onclick=()=>{openSheet(`<h2>Company</h2><p class="hint">Shown at the top of the app and on every export.</p>
     <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}" placeholder="e.g. VICTORY FISHING CO. INC.">
     <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}" placeholder="e.g. Lipay, Sta. Cruz, Zambales">
@@ -538,14 +539,94 @@ function openMenu(){
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
-      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,sp:S.sp,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
     catch(err){toast('That file is not a Fish Counter backup')}};
 }
 $('#bMenu').onclick=openMenu;
 
+/* ---------- SharePoint upload (Microsoft Graph, MSAL.js) ---------- */
+const SP_SCOPES=['Sites.ReadWrite.All'];
+let msalApp=null,spBusy=false,spAccount=null;
+const spCfg=()=>{if(!S.sp||typeof S.sp!=='object')S.sp={client:'',tenant:'',site:'',folder:'Fish Counter'};return S.sp};
+const spOn=()=>{const c=spCfg();return !!(c.client&&c.site)};
+const authRedirect=()=>new URL('auth.html',location.href).href;
+const loadScript=src=>new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('Could not load sign-in library. Open the app once with signal.'));document.head.appendChild(el)});
+function hashStr(t){let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
+function arrFiles(a){const tag=fileTag(a)+(a.catchNo?'-catch'+a.catchNo:'');return [
+  [`fish-${tag}-totals.csv`,toCsv(withCo(summaryRows([a])))],
+  [`fish-${tag}-tubs.csv`,toCsv(withCo(entryRows([a])))],
+  [`attendance-${tag}.csv`,toCsv(withCo(attRows([a])))]]}
+const arrHash=a=>hashStr(arrFiles(a).map(f=>f[1]).join('\n'));
+const hasData=a=>S.entries.some(e=>e.arr===a.id)||present(a)>0;
+const spPending=a=>hasData(a)&&a.spHash!==arrHash(a);
+const spPendingList=()=>S.arrivals.filter(spPending);
+function spStatus(){if(!spOn())return 'not set up';const n=spPendingList().length;
+  if(!spAccount)return n?`${n} not sent, sign in`:'sign in';return n?`${n} catch${n===1?'':'es'} not sent`:'all sent'}
+async function getMsal(){
+  const c=spCfg();if(!c.client)throw new Error('Add the App (client) ID first.');
+  if(msalApp&&msalApp._cid===c.client+'|'+c.tenant)return msalApp;
+  if(!window.msal)await loadScript('msal-browser.min.js');
+  const app=new msal.PublicClientApplication({auth:{clientId:c.client,authority:'https://login.microsoftonline.com/'+(c.tenant||'organizations'),redirectUri:authRedirect()},cache:{cacheLocation:'localStorage'}});
+  await app.initialize();app._cid=c.client+'|'+c.tenant;msalApp=app;
+  try{const r=await app.handleRedirectPromise();if(r&&r.account)app.setActiveAccount(r.account)}catch(e){toast('Sign-in failed: '+(e.message||e))}
+  spAccount=app.getActiveAccount()||app.getAllAccounts()[0]||null;if(spAccount)app.setActiveAccount(spAccount);
+  return app;
+}
+async function spToken(){const app=await getMsal();if(!spAccount)throw new Error('Sign in to Microsoft 365 first.');
+  try{return (await app.acquireTokenSilent({scopes:SP_SCOPES,account:spAccount})).accessToken}
+  catch(e){if(e instanceof msal.InteractionRequiredAuthError){spAccount=null;throw new Error('Your sign-in expired. Sign in again in Menu > SharePoint.')}throw e}}
+async function gfetch(token,path,opt={}){const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`SharePoint said ${r.status}${m?': '+m:''}`)}return r}
+const encPath=p=>p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+const cleanName=t=>String(t).replace(/["*:<>?\/\\|#%]+/g,'-').replace(/\s+/g,' ').trim();
+async function spSiteId(token){const c=spCfg();if(c.siteId&&c.siteIdFor===c.site)return c.siteId;
+  let u;try{u=new URL(c.site)}catch(e){throw new Error('Site address is not a valid link.')}
+  const path=u.pathname.replace(/\/+$/,'');const r=await gfetch(token,path?`/sites/${u.hostname}:${encodeURI(path)}`:`/sites/${u.hostname}`);
+  const j=await r.json();c.siteId=j.id;c.siteIdFor=c.site;save();return j.id}
+async function spSend(list,quiet){
+  if(spBusy||!spOn())return;if(!navigator.onLine){if(!quiet)toast('No signal. It will send when you are back online.');return}
+  if(!list.length){if(!quiet)toast('Everything is already sent.');return}
+  spBusy=true;if(!quiet)toast('Sending to SharePoint...');let n=0;
+  try{const token=await spToken();const site=await spSiteId(token);const c=spCfg();
+    for(const a of list){const h=arrHash(a);const sub=cleanName(`${a.date} ${a.boat||'No vessel'}${a.catchNo?' Catch '+a.catchNo:''}`);
+      for(const [name,text] of arrFiles(a)){
+        await gfetch(token,`/sites/${site}/drive/root:/${encPath(cleanName(c.folder||'Fish Counter')+'/'+sub+'/'+name)}:/content`,{method:'PUT',headers:{'Content-Type':'text/csv'},body:'﻿'+text})}
+      a.spHash=h;a.spAt=Date.now();n++;save()}
+    S.spErr='';save();toast(`Sent ${n} catch${n===1?'':'es'} to SharePoint`)}
+  catch(e){S.spErr=e.message||String(e);save();if(!quiet||n)toast(S.spErr)}
+  finally{spBusy=false;render();refreshSheet()}
+}
+const spAuto=()=>{if(spOn()&&navigator.onLine&&spAccount)spSend(spPendingList(),true)};
+function openSP(){
+  const view=()=>{const c=spCfg();const pend=spPendingList();
+    openSheet(`<h2>SharePoint</h2><p class="hint">Each catch is saved to your company's SharePoint site as spreadsheet files: totals, every tub, and attendance. Changes are sent again automatically when there is signal.</p>
+    ${spOn()?`<p class="det"><b>${spAccount?'Signed in as '+esc(spAccount.username):'Not signed in'}</b><br>${pend.length?`${pend.length} catch${pend.length===1?'':'es'} waiting to send`:'All catches sent'}${S.spErr?`<br><span style="color:var(--red)">Last problem: ${esc(S.spErr)}</span>`:''}</p>
+    <div class="row2" style="margin-top:0">${spAccount?'<button class="sec" id="spOut">Sign out</button><button class="pri" id="spGo">Send now</button>':'<button class="pri" id="spIn" style="grid-column:1/-1">Sign in to Microsoft 365</button>'}</div>`:''}
+    <label class="f" for="sps">Site address</label><input id="sps" inputmode="url" autocomplete="off" value="${esc(c.site)}" placeholder="https://yourcompany.sharepoint.com/sites/VictoryFishing">
+    <label class="f" for="spf">Folder in the site's Documents</label><input id="spf" autocomplete="off" value="${esc(c.folder)}" placeholder="Fish Counter">
+    <label class="f" for="spc">App (client) ID</label><input id="spc" autocomplete="off" value="${esc(c.client)}" placeholder="From your Microsoft 365 admin">
+    <label class="f" for="spt">Directory (tenant) ID</label><input id="spt" autocomplete="off" value="${esc(c.tenant)}" placeholder="From your Microsoft 365 admin">
+    <p class="hint" style="margin-top:8px">Redirect address for your admin: <b style="overflow-wrap:anywhere">${esc(authRedirect())}</b></p>
+    <div class="row2"><button class="sec" data-close>Close</button><button class="pri" id="spSave">Save settings</button></div>`,view);
+    $('#sheet').onclick=async e=>{const id=e.target.id;
+      if(id==='spSave'){const old=JSON.stringify([c.client,c.tenant]);Object.assign(c,{site:$('#sps').value.trim(),folder:$('#spf').value.trim()||'Fish Counter',client:$('#spc').value.trim(),tenant:$('#spt').value.trim()});
+        if(JSON.stringify([c.client,c.tenant])!==old){msalApp=null;spAccount=null}save();toast('SharePoint settings saved');
+        if(c.client){try{await getMsal()}catch(err){toast(err.message)}}view()}
+      else if(id==='spIn'){if(!navigator.onLine){toast('You need signal to sign in.');return}
+        try{const app=await getMsal();await app.loginRedirect({scopes:SP_SCOPES,prompt:'select_account'})}catch(err){toast('Sign-in failed: '+(err.message||err))}}
+      else if(id==='spOut'){try{const app=await getMsal();const acc=spAccount;spAccount=null;await app.clearCache({account:acc})}catch(err){}toast('Signed out');view()}
+      else if(id==='spGo')spSend(spPendingList(),false)};};
+  view();
+}
+window.addEventListener('online',spAuto);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')spAuto()});
+setInterval(spAuto,5*60000);
+if(spCfg().client)getMsal().then(()=>{render();spAuto()}).catch(()=>{});
+
 render();
 
-if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker'
+ in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
 </body>

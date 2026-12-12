@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signing in</title>
+<style>body{margin:0;font:17px/1.4 system-ui,sans-serif;background:#0b3d5c;color:#fff;display:grid;place-items:center;min-height:100vh;padding:20px;text-align:center}</style></head>
+<body><p id="m">Signing in to Microsoft 365&hellip;</p>
+<script src="msal-redirect-bridge.min.js"></script>
+<script>
+msalRedirectBridge.broadcastResponseToMainFrame().catch(function(e){
+  document.getElementById('m').textContent='Sign-in did not finish ('+(e&&e.message||e)+'). Close this and try again from Menu > SharePoint.';
+});
+</script></body></html>
