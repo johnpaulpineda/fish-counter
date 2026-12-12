@@ -42,6 +42,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .tabs button.on{background:#fff;color:var(--sea);opacity:1}
 .tabs span{display:block;font-weight:600;font-size:12px}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 10px}.kv b{font-size:30px;font-weight:800}
+.sumt{width:100%;border-collapse:collapse;margin-top:8px;font-size:16px}.sumt td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}.sumt td:last-child{text-align:right;font-weight:700;white-space:nowrap}.sumt tr.res td{color:var(--mut);font-size:14px;padding-top:4px;padding-bottom:6px}.sumt tr.big td{font-size:19px;font-weight:800;border-bottom:0}
 .grp{border-top:2px solid var(--line);padding-top:10px;margin-top:12px}.grp h3{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px}
 .ent.tap{cursor:pointer}.miss{color:var(--red)}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:46px;padding:0 16px;background:var(--bg);border:2px solid var(--line);font-weight:700}.seg button.on{background:var(--sea2);color:#fff;border-color:var(--sea2)}
@@ -158,6 +159,7 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
 <section class="log" id="att"></section>
 <section class="log" id="lbv"></section>
 <section class="log" id="kwv"></section>
+<section class="log" id="sumv" style="margin-bottom:14px"></section>
 <section class="log" id="log" aria-live="polite"></section>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
@@ -180,10 +182,13 @@ const fmtDay=k=>{const t=dayKey(new Date());const y=new Date();y.setDate(y.getDa
 const fmtTime=t=>new Date(t).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'});
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}};
 
+/* Summary shares: same steps as the workbook's Summary sheet. A tier list [[limit,value],...] gives value for amounts below limit; the last (limit null) applies above. */
+const DEF_RATES={service:2,serviceRound:1000,lantsa:[[4000,40],[6000,80],[8000,120],[10000,160],[null,200]],lantsaX:3,lb3:[[4000,30],[null,160]],lb3X:3,bitbit:5,ice:25};
 let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],lb:[],kw:[],cur:null};
 let storageOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
-function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.lb))S.lb=[];if(!Array.isArray(S.kw))S.kw=[];if(!Array.isArray(S.lightboats))S.lightboats=[];if(!Array.isArray(S.workers))S.workers=[];
+function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.lb))S.lb=[];if(!Array.isArray(S.kw))S.kw=[];if(!Array.isArray(S.lightboats))S.lightboats=[];
+if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!Array.isArray(S.workers))S.workers=[];
 if(!S.company||typeof S.company!=='object')S.company={name:'',address:''};
 if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
 for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
@@ -214,7 +219,7 @@ const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name
 function render(){
   $('#coName').textContent=(S.company&&S.company.name)||'';
   const a=getArr(cur);
-  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#dLbl').parentNode.hidden=!a;
+  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||!fv;$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
@@ -222,7 +227,7 @@ function render(){
   $('#tFull').textContent=t.full;
   $('#tPart').textContent=fmtKg(t.part)+' kg';
   $('#tLbl').textContent='Common total for this arrival, all species';
-  renderLog();renderAtt();renderLB();renderKW();
+  renderLog();renderAtt();renderLB();renderKW();renderSum();
   {const c=totals(cur).kg,l=lbKg(cur),k=kwKg(cur);$('#tAll').hidden=!(l||k);$('#tAll').innerHTML=`<div>All sources <b class="num">${fmtKg(c+l+k)} kg</b></div><div class="num">Lightboat ${fmtKg(l)} kg &middot; Kawil ${fmtKg(k)} kg</div>`}
   $('#attN').textContent=S.workers.length?`${present(a)}/${S.workers.length}`:'';
   if(!S.species.length){$('#list').innerHTML='<div class="empty">No fish species yet.<br>Tap <b>+ Add fish species</b> below to start counting.</div>';return}
@@ -555,6 +560,49 @@ function entryRows(arrs){
   for(const a of arrs)S.entries.filter(e=>e.arr===a.id).sort((x,y)=>x.t-y.t).forEach((e,i)=>rows.push([a.date,a.boat,i+1,dayKey(new Date(e.t)),fmtTime(e.t),spName(e.sp),e.kind==='full'?'Full tub':'Partial',e.kg]));
   return rows;
 }
+const tier=(list,v)=>{if(!(v>0))return 0;for(const [lim,val] of list)if(lim==null||v<lim)return val;return 0};
+const r2=n=>Math.round(n*1000)/1000;
+function summary(arr){const R=S.rates,c=totals(arr).kg,out=[];
+  const service=Math.floor(c/R.serviceRound)*R.serviceRound*R.service/100,a1=c-service;
+  const lantsa=tier(R.lantsa,a1)*R.lantsaX,a2=a1-lantsa;
+  const lb3=tier(R.lb3,a2)*R.lb3X,a3=a2-lb3;
+  const bit=a3*R.bitbit/100,total=a3-bit,ice=c*R.ice/100;
+  return {common:c,service,a1,lantsa,a2,lb3,a3,bit,total,ice,lb:lbKg(arr),kw:kwKg(arr)}}
+const fmt2=n=>(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});
+function renderSum(){const x=summary(cur),R=S.rates;if(!x.common){$('#sumv').innerHTML='<h2>Summary</h2><p class="hint">Shares are worked out here once Common tubs are counted.</p>';return}
+  const row=(l,v,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="num">${fmt2(v)} kg</td></tr>`;
+  $('#sumv').innerHTML=`<h2>Summary</h2><p class="hint" style="margin:2px 0 0">From the Common total. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>
+  <table class="sumt">${row('Total kilos (Common)',x.common)}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}${row('',x.a1,'res')}
+  ${row(`3LB B.LANTSA (&times;${R.lantsaX})`,-x.lantsa)}${row('',x.a2,'res')}${row(`3LB (&times;${R.lb3X})`,-x.lb3)}${row('',x.a3,'res')}
+  ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}${row(`Icebacker (${R.ice}% of Common)`,x.ice)}
+  ${x.lb||x.kw?row('Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw):''}</table>`;
+}
+function sumRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Item','Kilos']];
+  for(const a of arrs){const x=summary(a.id);if(!x.common&&!x.lb&&!x.kw)continue;const h=[a.date,a.boat,a.catchNo||''];
+    [['Total kilos (Common)',x.common],['Service',x.service],['After service',x.a1],['3LB B.LANTSA',x.lantsa],['After 3LB B.LANTSA',x.a2],['3LB',x.lb3],['After 3LB',x.a3],['Bit-Bit',x.bit],['Total',x.total],['Icebacker',x.ice],['Lightboat kilos',x.lb],['Kawil kilos',x.kw],['Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw]]
+      .forEach(([k,v])=>rows.push([...h,k,r2(v)]))}
+  return rows}
+const tierTxt=l=>l.map(([lim,v])=>lim==null?`above:${v}`:`${lim}:${v}`).join(', ');
+function parseTier(t){const out=[];for(const part of t.split(',').map(x=>x.trim()).filter(Boolean)){const [a,b]=part.split(':').map(x=>x.trim());const v=parseFloat(b);if(!(v>=0))return null;
+  if(/^(above|\*)$/i.test(a))out.push([null,v]);else{const l=parseFloat(a);if(!(l>0))return null;out.push([l,v])}}
+  out.sort((p,q)=>(p[0]==null)-(q[0]==null)||p[0]-q[0]);return out.length?out:null}
+function openRates(){const R=S.rates;
+  const f=(id,l,v,h='')=>`<label class="f" for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(v)}">${h?`<p class="hint" style="margin:4px 0 0">${h}</p>`:''}`;
+  openSheet(`<h2>Summary rates</h2><p class="hint">Same steps as your Summary sheet. Change these only if your company uses different shares.</p>
+    <div class="row2" style="margin-top:0"><div>${f('rS','Service %',R.service)}</div><div>${f('rSR','Service rounds down to',R.serviceRound)}</div></div>
+    ${f('rL','3LB B.LANTSA tiers',tierTxt(R.lantsa),'Below 4000 kg gives 40, and so on. "above" is for anything higher.')}
+    ${f('rLX','3LB B.LANTSA multiplied by',R.lantsaX)}
+    ${f('rB','3LB tiers',tierTxt(R.lb3))}${f('rBX','3LB multiplied by',R.lb3X)}
+    <div class="row2" style="margin-top:0"><div>${f('rBB','Bit-Bit %',R.bitbit)}</div><div>${f('rI','Icebacker %',R.ice)}</div></div>
+    <div class="row2"><button class="sec" id="rDef">Reset to defaults</button><button class="pri" id="rOk">Save</button></div>
+    <button class="sec wide" data-close>Cancel</button>`);
+  for(const id of ['rL','rB'])$('#'+id).setAttribute('inputmode','text');
+  $('#rDef').onclick=()=>{const old=S.rates;S.rates=JSON.parse(JSON.stringify(DEF_RATES));save();render();closeSheet();toast('Rates reset',()=>{S.rates=old})};
+  $('#rOk').onclick=()=>{const n=id=>parseFloat($('#'+id).value);const L=parseTier($('#rL').value),B=parseTier($('#rB').value);
+    const nr={service:n('rS'),serviceRound:n('rSR'),lantsa:L,lantsaX:n('rLX'),lb3:B,lb3X:n('rBX'),bitbit:n('rBB'),ice:n('rI')};
+    if(!L||!B){toast('Check the tiers, e.g. 4000:40, 6000:80, above:200');return}
+    if(!(nr.serviceRound>0)||[nr.service,nr.lantsaX,nr.lb3X,nr.bitbit,nr.ice].some(v=>!(v>=0))){toast('Check the numbers');return}
+    const old=S.rates;S.rates=nr;save();render();closeSheet();toast('Rates saved',()=>{S.rates=old})}}
 function lbRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Lightboat','Fish','Size','Kilos','Time added']];
   for(const a of arrs)S.lb.filter(x=>x.arr===a.id).sort((p,q)=>p.t-q.t).forEach(x=>rows.push([a.date,a.boat,a.catchNo||'',x.boat,spName(x.sp),x.size||'',x.kg,fmtTime(x.t)]));return rows}
 function kwRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Name','Fish','Size','Kilos','Price per kg','Amount']];
@@ -588,7 +636,8 @@ function openMenu(){
     <button class="sec wide" id="m4">Every tub in this arrival</button>
     <button class="sec wide" id="m5">Attendance for this arrival</button>
     <button class="sec wide" id="m7">Lightboat for this arrival</button>
-    <button class="sec wide" id="m8">Kawil for this arrival</button>`:''}
+    <button class="sec wide" id="m8">Kawil for this arrival</button>
+    <button class="sec wide" id="m9">Summary for this arrival</button>`:''}
     <button class="sec wide" id="m2">Totals for all arrivals</button>
     <button class="sec wide" id="m3">Every tub, all arrivals</button>
     <button class="sec wide" id="m6">Attendance, all arrivals</button>
@@ -596,6 +645,7 @@ function openMenu(){
     <button class="sec wide" id="mC" style="margin-top:0">Company: ${esc(S.company.name||'not set')}</button>
     <button class="sec wide" id="mV">Vessels (${S.vessels.length})</button>
     <button class="sec wide" id="mL">Lightboats (${S.lightboats.length})</button>
+    <button class="sec wide" id="mR">Summary rates</button>
     <button class="sec wide" id="mS">SharePoint: ${esc(spStatus())}</button>
     <label class="f" for="tw">Full tub weight (kg)</label>
     <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
@@ -609,11 +659,12 @@ function openMenu(){
     $('#m4').onclick=()=>deliver(`fish-${fileTag(ca)}-tubs.csv`,toCsv(withCo(entryRows([ca]))),'text/csv');
     $('#m5').onclick=()=>deliver(`attendance-${fileTag(ca)}.csv`,toCsv(withCo(attRows([ca]))),'text/csv');
     $('#m7').onclick=()=>deliver(`lightboat-${fileTag(ca)}.csv`,toCsv(withCo(lbRows([ca]))),'text/csv');
-    $('#m8').onclick=()=>deliver(`kawil-${fileTag(ca)}.csv`,toCsv(withCo(kwRows([ca]))),'text/csv')}
+    $('#m8').onclick=()=>deliver(`kawil-${fileTag(ca)}.csv`,toCsv(withCo(kwRows([ca]))),'text/csv');
+    $('#m9').onclick=()=>deliver(`summary-${fileTag(ca)}.csv`,toCsv(withCo(sumRows([ca]))),'text/csv')}
   $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(withCo(attRows(allArr))),'text/csv');
   $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(withCo(summaryRows(allArr))),'text/csv');
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
-  $('#mV').onclick=openVessels;$('#mL').onclick=openLightboats;$('#mS').onclick=openSP;
+  $('#mV').onclick=openVessels;$('#mL').onclick=openLightboats;$('#mR').onclick=openRates;$('#mS').onclick=openSP;
   $('#mC').onclick=()=>{openSheet(`<h2>Company</h2><p class="hint">Shown at the top of the app and on every export.</p>
     <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}" placeholder="e.g. VICTORY FISHING CO. INC.">
     <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}" placeholder="e.g. Lipay, Sta. Cruz, Zambales">
@@ -624,7 +675,7 @@ function openMenu(){
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
-      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,sp:S.sp,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,lb:o.lb,kw:o.kw,lightboats:o.lightboats,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],company:o.company,sp:S.sp,vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,lb:o.lb,kw:o.kw,lightboats:o.lightboats,rates:o.rates,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
     catch(err){toast('That file is not a Fish Counter backup')}};
 }
 $('#bMenu').onclick=openMenu;
@@ -641,6 +692,7 @@ function arrFiles(a){const tag=fileTag(a)+(a.catchNo?'-catch'+a.catchNo:'');retu
   [`fish-${tag}-totals.csv`,toCsv(withCo(summaryRows([a])))],
   [`fish-${tag}-tubs.csv`,toCsv(withCo(entryRows([a])))],
   [`attendance-${tag}.csv`,toCsv(withCo(attRows([a])))],
+  [`summary-${tag}.csv`,toCsv(withCo(sumRows([a])))],
   ...(S.lb.some(x=>x.arr===a.id)?[[`lightboat-${tag}.csv`,toCsv(withCo(lbRows([a])))]]:[]),
   ...(S.kw.some(x=>x.arr===a.id)?[[`kawil-${tag}.csv`,toCsv(withCo(kwRows([a])))]]:[])]}
 const arrHash=a=>hashStr(arrFiles(a).map(f=>f[1]).join('\n'));
