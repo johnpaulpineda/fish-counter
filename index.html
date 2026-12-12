@@ -572,8 +572,8 @@ const fmt2=n=>(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDig
 function renderSum(){const x=summary(cur),R=S.rates;if(!x.common){$('#sumv').innerHTML='<h2>Summary</h2><p class="hint">Shares are worked out here once Common tubs are counted.</p>';return}
   const row=(l,v,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="num">${fmt2(v)} kg</td></tr>`;
   $('#sumv').innerHTML=`<h2>Summary</h2><p class="hint" style="margin:2px 0 0">From the Common total. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>
-  <table class="sumt">${row('Total kilos (Common)',x.common)}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}${row('',x.a1,'res')}
-  ${row(`3LB B.LANTSA (&times;${R.lantsaX})`,-x.lantsa)}${row('',x.a2,'res')}${row(`3LB (&times;${R.lb3X})`,-x.lb3)}${row('',x.a3,'res')}
+  <table class="sumt">${row('Total kilos (Common)',x.common)}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}
+  ${row(`3LB B.LANTSA (&times;${R.lantsaX})`,-x.lantsa)}${row(`3LB (&times;${R.lb3X})`,-x.lb3)}
   ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}${row(`Icebacker (${R.ice}% of Common)`,x.ice)}
   ${x.lb||x.kw?row('Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw):''}</table>`;
 }
