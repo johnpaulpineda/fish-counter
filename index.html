@@ -66,6 +66,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .add{margin:16px 14px;width:calc(100% - 28px);background:transparent;border:2px dashed var(--mut);color:var(--ink);font-weight:700;min-height:60px}
 .log{margin:6px 14px 0;padding:14px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
 #acn{text-align:center;font-weight:700}
+select{font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:52px}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:10px}
 #apy{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:64px}
 .det{margin:0 0 10px;font-size:15px;color:var(--mut)}.det b{color:var(--ink);font-weight:600}
@@ -172,6 +173,7 @@ let S={tubKg:40,species:[],workers:[],arrivals:[],entries:[],cur:null};
 let storageOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.species))S=Object.assign(S,o)}}catch(e){storageOK=false}
 function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray(S.workers))S.workers=[];
+if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
 for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
 /* migrate older day-based records into one arrival per day */
 for(const e of S.entries){if(e.arr)continue;let a=S.arrivals.find(x=>x.mig===e.day);
@@ -261,6 +263,26 @@ function openWorkers(){
       else if(d){const i=S.workers.findIndex(x=>x.id===d.dataset.wd),w=S.workers[i];S.workers.splice(i,1);save();render();view();
         toast('Removed '+w.name+'. Past attendance is kept.',()=>{S.workers.splice(i,0,w)})}};
     $('#wn').onkeydown=e=>{if(e.key==='Enter')$('#wOk').click()};};
+  view();
+}
+
+function openVessels(){
+  const view=()=>{openSheet(`<h2>Vessels</h2><p class="hint">These show in the Vessel dropdown when you start an arrival.</p>
+    <div class="row2" style="margin-top:0"><input id="vn" placeholder="Vessel name" maxlength="40" autocomplete="off"><button class="pri" id="vOk">Add</button></div>
+    ${S.vessels.length?S.vessels.map((v,i)=>`<div class="ent"><div class="w"><b>${esc(v)}</b></div><button data-vr="${i}">Rename</button><button class="x" data-vd="${i}">Remove</button></div>`).join('')
+      :'<p class="empty">No vessels yet.</p>'}
+    <button class="sec wide" data-close>Done</button>`,view);
+    $('#sheet').onclick=e=>{const r=e.target.closest('[data-vr]'),d=e.target.closest('[data-vd]');
+      if(e.target.id==='vOk'){const n=$('#vn').value.trim();if(!n)return;
+        if(S.vessels.some(v=>v.toLowerCase()===n.toLowerCase())){toast(n+' is already on the list');return}
+        S.vessels.push(n);save();view();$('#vn').focus();toast('Added '+n)}
+      else if(r){const i=+r.dataset.vr,old=S.vessels[i];const row=r.closest('.ent');
+        row.innerHTML=`<input id="vrn" value="${esc(old)}" maxlength="40"><button class="pri" id="vrOk">Save</button>`;$('#vrn').focus();
+        $('#vrOk').onclick=ev=>{ev.stopPropagation();const n=$('#vrn').value.trim();
+          if(n&&n!==old){S.vessels[i]=n;for(const a of S.arrivals)if(a.boat===old)a.boat=n;save();render();toast('Renamed to '+n)}view()}}
+      else if(d){const i=+d.dataset.vd,v=S.vessels[i];S.vessels.splice(i,1);save();view();
+        toast('Removed '+v+'. Past arrivals keep it.',()=>{S.vessels.splice(i,0,v)})}};
+    $('#vn').onkeydown=e=>{if(e.key==='Enter')$('#vOk').click()};};
   view();
 }
 
@@ -387,11 +409,12 @@ function openDays(){
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){setCur(b.dataset.a);render();closeSheet()}else if(e.target.id==='aNew')openNewArr()};
 }
 function arrForm(a){
-  const boats=[...new Set(sortedArr().map(x=>x.boat).filter(Boolean))].slice(0,6);const last=sortedArr()[0]||{};
+  const last=sortedArr()[0]||{};const sel=a?a.boat:(S.vessels.includes(last.boat)?last.boat:S.vessels[0]||'');
+  const opts=[...S.vessels];if(sel&&!opts.includes(sel))opts.unshift(sel);
   return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
-    <div class="vrow"><div><label class="f" for="ab">Vessel</label><input id="ab" maxlength="40" autocomplete="off" value="${esc(a?a.boat:'')}" placeholder="e.g. QUEEN REMY"></div>
-    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(''))}" placeholder="1"></div></div>
-    ${boats.length?`<div class="chips" style="margin:8px 0 0">${boats.map(b=>`<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
+    <div class="vrow"><div><label class="f" for="ab">Vessel</label><select id="ab">${opts.length?'':'<option value="">No vessels yet</option>'}${opts.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
+    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(sel))}" placeholder="1"></div></div>
+    ${S.vessels.length?'':'<p class="hint" style="margin-top:6px">Add your vessels in Menu &rarr; Vessels.</p>'}
     <div class="row2" style="margin-top:0"><div><label class="f" for="ar1">Primary recorder</label><input id="ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
       <div><label class="f" for="ar2">Secondary recorder</label><input id="ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
     <label class="f" for="apy">Payao no(s).</label><textarea id="apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
@@ -408,8 +431,8 @@ function openNewArr(){
     ${S.workers.length?`<div class="wk" id="nwk">${wkChips(natt)}</div>`:'<p class="hint">No workers saved yet. You can add them from Attendance after you start.</p>'}
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Start counting</button></div>`);
   const autoCatch=()=>{if(!$('#acn').dataset.typed)$('#acn').value=nextCatch($('#ab').value.trim())};
-  $('#ab').addEventListener('input',autoCatch);$('#acn').addEventListener('input',()=>{$('#acn').dataset.typed='1'});
-  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;autoCatch();return}
+  $('#ab').addEventListener('change',autoCatch);$('#acn').addEventListener('input',()=>{$('#acn').dataset.typed='1'});
+  $('#sheet').onclick=e=>{
     const wb=e.target.closest('[data-w]');if(wb){const id=wb.dataset.w,w=S.workers.find(x=>x.id===id);
       if(natt[id])delete natt[id];else natt[id]={t:Date.now(),name:w.name};buzz();$('#nwk').innerHTML=wkChips(natt);return}
     if(e.target.id!=='aOk')return;const a=Object.assign({id:uid(),created:Date.now(),att:natt},readForm());
@@ -421,7 +444,7 @@ function openEditArr(){
   openSheet(`<h2>This arrival</h2><p class="hint num">${t.full} full tubs &middot; ${fmtKg(t.part)} kg partial &middot; <b>${fmtKg(t.kg)} kg</b></p>${arrForm(a)}
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="aOk">Save</button></div>
     <button class="dng wide" id="aDel">Delete this arrival</button>`);
-  $('#sheet').onclick=e=>{const c=e.target.closest('[data-b]');if(c){$('#ab').value=c.dataset.b;return}
+  $('#sheet').onclick=e=>{
     if(e.target.id==='aOk'){const old=JSON.parse(JSON.stringify(a));delete old.att;Object.assign(a,readForm());save();render();closeSheet();toast('Arrival saved',()=>Object.assign(a,old))}
     else if(e.target.id==='aDel'){const n=S.entries.filter(x=>x.arr===a.id).length;
       openSheet(`<h2>Delete this arrival?</h2><p class="hint">${esc(arrLabel(a))}. Its ${n} recorded entr${n===1?'y':'ies'} will be deleted too. You can undo right after.</p>
@@ -483,6 +506,8 @@ function openMenu(){
     <button class="sec wide" id="m2">Totals for all arrivals</button>
     <button class="sec wide" id="m3">Every tub, all arrivals</button>
     <button class="sec wide" id="m6">Attendance, all arrivals</button>
+    <label class="f">Settings</label>
+    <button class="sec wide" id="mV" style="margin-top:0">Vessels (${S.vessels.length})</button>
     <label class="f" for="tw">Full tub weight (kg)</label>
     <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
     <p class="hint" style="margin-top:6px">Changing this only affects tubs you add from now on.</p>
@@ -497,12 +522,13 @@ function openMenu(){
   $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(attRows(allArr)),'text/csv');
   $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(summaryRows(allArr)),'text/csv');
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(entryRows(allArr)),'text/csv');
+  $('#mV').onclick=openVessels;
   $('#twOk').onclick=()=>{const n=parseFloat($('#tw').value);if(n>0&&n<1000){S.tubKg=n;save();toast('Full tub = '+fmtKg(n)+' kg')}else toast('Enter a weight above 0')};
   $('#bk').onclick=()=>deliver(`fish-counter-backup-${dayKey(new Date())}.json`,JSON.stringify(S),'application/json');
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const o=JSON.parse((await f.text()).replace(/^﻿/,''));if(!Array.isArray(o.species)||!Array.isArray(o.entries))throw 0;
-      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
+      const old=S;S={tubKg:+o.tubKg||40,species:o.species,workers:Array.isArray(o.workers)?o.workers:[],vessels:Array.isArray(o.vessels)?o.vessels:undefined,arrivals:Array.isArray(o.arrivals)?o.arrivals:[],entries:o.entries,cur:o.cur||null};migrate();save();render();closeSheet();toast('Backup restored',()=>{S=old;cur=S.cur})}
     catch(err){toast('That file is not a Fish Counter backup')}};
 }
 $('#bMenu').onclick=openMenu;
