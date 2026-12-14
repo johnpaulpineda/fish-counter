@@ -46,7 +46,10 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .wts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}.wts i{font-style:normal;color:var(--mut);font-weight:700}.ent .w .wts{display:flex}.wt{min-height:34px;min-width:0;padding:0 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--ink)}
 .linkb{background:none;min-height:36px;padding:0;color:var(--sea2);font-size:14px;font-weight:600;text-decoration:underline}.seg.qsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.qadd .qsz button{padding:0 4px}
 .qadd{background:var(--bg);border-radius:14px;padding:10px;margin:0 0 4px}.qadd .f{font-size:14px;margin-top:8px}.qadd select,.qadd input{padding:10px;font-size:17px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
-.adet{background:var(--bg);border-radius:14px;padding:4px 12px 12px;margin:6px 0 10px}.adet h3{margin:10px 0 0;font-size:17px;display:flex;justify-content:space-between}.adet h3 small{color:var(--mut);font-weight:600}.adet input,.adet select,.adet textarea{background:var(--card)}.adet textarea{min-height:0;height:4.2em}.adet .row2{align-items:end}@media(max-width:699px){.adet .vrow{grid-template-columns:1fr 1fr}.adet .vrow>div:first-child{grid-column:1/-1}}
+.adet{background:var(--bg);border-radius:14px;padding:4px 12px 12px;margin:6px 0 10px}.adet h3{margin:10px 0 0;font-size:17px;display:flex;justify-content:space-between}.adet h3 small{color:var(--mut);font-weight:600}.adet input,.adet select,.adet textarea{background:var(--card)}.adet textarea{min-height:0;height:4.2em;font:inherit;font-size:17px}.adet .row2{align-items:end}@media(max-width:699px){.adet .vrow{grid-template-columns:1fr 1fr}.adet .vrow>div:first-child{grid-column:1/-1}}
+.scols{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 20px;align-items:start}.sc-r{order:2}.sc-l{order:1}
+@media(max-width:699px){.sc-r{order:0}.wide-only{display:none}}@media(min-width:700px){.phone-only{display:none}}
+@media(min-width:700px){.scols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.sc-r{position:sticky;top:8px}.sc-l .gtot{margin-top:6px}}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--mut);min-height:58px;padding:4px 0;border-radius:12px}
@@ -746,7 +749,8 @@ function renderSum(){const a=getArr(cur),x=summary(cur),R=S.rates;
   const sp=S.species.map(s=>[s.name,totals(cur,s.id).kg]).filter(z=>z[1]>0);
   const d=parseDay(a.date).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
   $('#sumv').innerHTML=`<div class="shead">${S.company.name?`<b>${esc(S.company.name)}</b>${S.company.address?`<span>${esc(S.company.address)}</span>`:''}`:''}</div>
-  <div class="adet" id="sumArr"><h3>Arrival details <small id="sumSaved"></small></h3>${arrForm(a,'s_')}</div>
+  <div class="scols"><div class="sc-r"><div class="adet" id="sumArr"><h3>Arrival details <small id="sumSaved"></small></h3>${arrForm(a,'s_')}</div>
+  <button class="dng wide wide-only" data-sdel style="margin-top:6px">Delete this arrival</button></div><div class="sc-l">
   <div class="gtot"><span>Total kilos (Common, LB, Kawil)</span><b class="num">${fmt2(x.common+x.lb+x.kw)} kg</b></div>
   <h2 style="margin-top:14px">Summary report</h2>
   ${x.common?`<table class="sumt">${sp.map(([n,k])=>`<tr class="res"><td>${esc(n)}</td><td class="num">${fmt2(k)} kg</td></tr>`).join('')}
@@ -754,15 +758,14 @@ function renderSum(){const a=getArr(cur),x=summary(cur),R=S.rates;
   ${row(`${x.n}LB B.LANTSA`,-x.lantsa)}${row(`${x.n}LB`,-x.lb3)}
   ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}<tr class="big"><td>Icebacker <span style="font-weight:400;font-size:14px">(${peso(R.icePeso)}/kg)</span></td><td class="num">${peso(x.ice)}</td></tr></table>
   <p class="hint" style="margin-top:10px">Shares come from the Common total. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>`
-  :'<p class="hint">Shares are worked out here once Common tubs are counted.</p>'}
-  <button class="dng wide" id="sDel" style="margin-top:16px">Delete this arrival</button>`;
+  :'<p class="hint">Shares are worked out here once Common tubs are counted.</p>'}</div></div><button class="dng wide phone-only" data-sdel style="margin-top:16px">Delete this arrival</button>`;
 }
 function saveSumArr(){const a=getArr(cur);if(!a||!$('#s_ad'))return;const f=readForm('s_');
   if(JSON.stringify(f)===JSON.stringify(Object.fromEntries(Object.keys(f).map(k=>[k,a[k]]))))return;
   Object.assign(a,f);save();setTimeout(()=>{const fid=document.activeElement&&document.activeElement.id,y=scrollY;render();
   if(fid&&$('#'+fid))$('#'+fid).focus({preventScroll:true});scrollTo(0,y);const m=$('#sumSaved');if(m){m.textContent='Saved';setTimeout(()=>{if(m)m.textContent=''},1500)}},0)}
 $('#sumv').addEventListener('change',e=>{if(e.target.closest('#sumArr'))saveSumArr()});
-$('#sumv').addEventListener('click',e=>{if(e.target.id==='sDel')confirmDelArr()});
+$('#sumv').addEventListener('click',e=>{if(e.target.closest('[data-sdel]'))confirmDelArr()});
 function sumRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Item','Amount','Unit']];
   for(const a of arrs){const x=summary(a.id);if(!x.common&&!x.lb&&!x.kw)continue;const h=[a.date,a.boat,a.catchNo||''];
     [['Lightboats',x.n],['Total kilos (Common)',x.common],['Service',x.service],['After service',x.a1],[x.n+'LB B.LANTSA',x.lantsa],['After '+x.n+'LB B.LANTSA',x.a2],[x.n+'LB',x.lb3],['After '+x.n+'LB',x.a3],['Bit-Bit',x.bit],['Total',x.total],['Lightboat kilos',x.lb],['Kawil kilos',x.kw],['Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw],['Icebacker',x.ice,'peso']]
