@@ -269,11 +269,14 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 .sp .name .spst b{font-size:14px;font-weight:700;color:var(--sea2);letter-spacing:0}
 @media(prefers-color-scheme:dark){.sp .name .spst b{color:#7cc3ea}}
 @media(min-width:700px){.sp .name{font-size:22px}.sp .name .spst b{font-size:16px}}
+
+.hco{margin:0 2px 8px;font-size:14px;font-weight:700;letter-spacing:.01em;color:#fff;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1100px){.hco{max-width:1212px;margin-inline:auto;margin-bottom:8px}}
 </style>
 </head>
 <body>
 <header>
-  <h1 class="sr">Fish Counter<span id="coName"></span></h1>
+  <h1 class="hco" id="coName">Fish Counter</h1>
   <div class="hbar">
     <div class="day"><button class="ib mid" id="dLbl" aria-label="Open this arrival's summary"></button></div>
     <div class="htot" id="totalBox" aria-live="polite"></div>
@@ -359,7 +362,7 @@ function totals(arr,spId){
 const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name;
 
 function render(){
-  $('#coName').textContent=(S.company&&S.company.name)||'';
+  $('#coName').textContent=(S.company&&S.company.name)||'Fish Counter';
   const a=getArr(cur);
   $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||view!=='sum';$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='sum';$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
