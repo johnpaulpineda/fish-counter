@@ -513,13 +513,10 @@ function renderTime(){const a=getArr(cur),tr=a.trip||{},c=tripCalc(tr);
     ${!c?'<p class="hint">Enter the departure and arrival date and time. The app works out regular days, overtime and night diff.</p>'
      :c.bad?'<p class="hint miss">Arrival must be after departure.</p>'
      :`<p class="det" style="margin:0">Trip length <b class="num">${fmtKg(Math.floor(c.len/24))} day${Math.floor(c.len/24)===1?'':'s'} ${fmtKg(Math.round(c.len%24*100)/100)} h</b></p>
-      <table class="sumt" style="margin:4px 0 6px"><tr><td>Regular <span class="num" style="color:var(--mut);font-size:14px">(${fmtKg(Math.round(c.regDays*100)/100)} day${c.regDays===1?'':'s'})</span></td><td class="num" style="text-align:right">${fmtH(c.REG)}</td><td class="num">${peso(c.pREG)}</td></tr>
-      <tr><td>Overtime</td><td class="num" style="text-align:right">${fmtH(c.OT)}</td><td class="num">${peso(c.pOT)}</td></tr>
-      <tr><td>Night diff</td><td class="num" style="text-align:right">${fmtH(c.ND)}</td><td class="num">${peso(c.pND)}</td></tr>
-      <tr class="big"><td>Total pay</td><td></td><td class="num">${peso(c.pay)}</td></tr></table>
-      <p class="hint" style="margin:0 0 4px">Regular 8 AM to 5 PM less the 12 to 1 break, overtime 5 PM to 10 PM, night diff 10 PM to 6 AM. 6 AM to 8 AM is not counted. Rates: Menu &rarr; Settings &rarr; Summary rates.</p>
-      <div class="grp"><h3><span>Each day</span><span class="num" style="font-size:14px;color:var(--mut)">Reg &middot; OT &middot; ND</span></h3>
-      ${[...c.days].map(([k,d])=>`<div class="ent"><div class="w"><b>${esc(shortDay(k))}</b></div><span class="num">${fmtH(d.REG)} &middot; ${fmtH(d.OT)} &middot; ${fmtH(d.ND)}</span></div>`).join('')}</div>`}`;
+      <table class="sumt" style="margin:4px 0 6px"><tr><td>Regular <span class="num" style="color:var(--mut);font-size:14px">(${fmtKg(Math.round(c.regDays*100)/100)} day${c.regDays===1?'':'s'})</span></td><td class="num">${fmtH(c.REG)}</td></tr>
+      <tr><td>Overtime</td><td class="num">${fmtH(c.OT)}</td></tr>
+      <tr><td>Night diff</td><td class="num">${fmtH(c.ND)}</td></tr></table>
+      <p class="hint" style="margin:0 0 4px">Regular 8 AM to 5 PM less the 12 to 1 break, overtime 5 PM to 10 PM, night diff 10 PM to 6 AM. 6 AM to 8 AM is not counted.</p>`}`;
 }
 $('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))openTrip()});
 function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
