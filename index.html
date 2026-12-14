@@ -517,9 +517,9 @@ async function showQrCards(){
   const svg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true})};
   $('#prt').innerHTML=`<div class="pbar"><button class="sec" id="pClose">Close</button><button class="pri" id="pPrint">Print / Save PDF</button></div>
   <p class="idhint">ID card size (85.6 x 54 mm). Print at 100% scale, cut along the edges, and laminate if you can.</p>
-  <div class="qrsheet">${S.workers.map(w=>`<div class="idc"><div class="idh"><b>${esc(co||'Crew ID')}</b>${ad?`<span>${esc(ad)}</span>`:''}</div>
+  <div class="qrsheet">${S.workers.map(w=>`<div class="idc"><div class="idh"><b>${esc(co||'Labor ID')}</b>${ad?`<span>${esc(ad)}</span>`:''}</div>
     <div class="idb"><div class="idl"><div class="idph">Photo</div></div>
-      <div class="idm"><small>Name</small><b>${esc(w.name)}</b><small>Position</small><span>Crew</span><small>ID no.</small><span class="num">${String(w.no).padStart(4,'0')}</span></div>
+      <div class="idm"><small>Name</small><b>${esc(w.name)}</b><small>Position</small><span>Labor</span><small>ID no.</small><span class="num">${String(w.no).padStart(4,'0')}</span></div>
       <div class="idq">${svg(QRP+w.id)}</div></div>
     <div class="idf">Scan for attendance</div></div>`).join('')}</div>`;
   $('#prt').hidden=false;document.body.classList.add('printing')}
