@@ -340,6 +340,9 @@ body.printing{overflow:hidden}
 .atbar .amode{margin-top:0}.atbar>button{min-height:50px;padding:0 6px;white-space:nowrap;font-size:15px}
 .atbar .amode button{padding:0 4px;white-space:nowrap;font-size:15px}
 @media(max-width:420px){.atbar{gap:6px}.atbar>button,.atbar .amode button{font-size:14px}}
+.scwho{position:absolute;left:12px;right:12px;bottom:12px;padding:14px 16px;border-radius:18px;background:rgba(5,20,28,.92);border:3px solid #9fb3c0;text-align:center;display:flex;flex-direction:column;gap:2px}
+.scwho[hidden]{display:none}.scwho b{font-size:34px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}.scwho span{font-size:15px;color:#cfe0e8}.scwho em{font-style:normal;font-size:18px;font-weight:700}
+.scwho.ok{border-color:#5cc77d}.scwho.ok em{color:#7ee2a0}.scwho.bad{border-color:#ff8a7a}.scwho.bad em{color:#ff9b8f}
 </style>
 </head>
 <body>
@@ -529,7 +532,7 @@ async function openScan(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This phone or browser cannot open the camera here.');return}
   const el=$('#scan');el.innerHTML=`<div class="scbar"><b id="scT"></b><button class="sec" id="scClose">Done</button></div>
     <div class="seg amode scmode" id="scMode"><button type="button" data-sm="in">Time in</button><button type="button" data-sm="out">Time out</button></div>
-    <div class="scbox"><video id="scV" playsinline muted></video><i></i></div>
+    <div class="scbox"><video id="scV" playsinline muted></video><i></i><div class="scwho" id="scWho" hidden></div></div>
     <p class="scmsg" id="scMsg">Point the camera at a labor's QR card.</p><p class="sccnt" id="scCnt"></p><p class="scleft" id="scLeft"></p>`;
   el.hidden=false;document.body.classList.add('printing');
   const upd=()=>{$('#scCnt').textContent=`${present(a)} timed in, ${outCount(a)} timed out, of ${S.workers.length}`;$('#scT').textContent=attMode==='in'?'Scan for time in':'Scan for time out';
@@ -546,7 +549,7 @@ async function openScan(){
   const hit=txt=>{const now=Date.now();if(txt===scanS.last&&now-scanS.lastT<3000)return;scanS.last=txt;scanS.lastT=now;
     const m=$('#scMsg');if(!txt.startsWith(QRP)){m.textContent='Not a labor QR card.';m.className='scmsg bad';return}
     const w=S.workers.find(x=>x.id===txt.slice(QRP.length));if(!w){m.textContent='This card is not on your labor list.';m.className='scmsg bad';return}
-    const r=attMark(a,w,attMode,now);buzz();m.textContent=r.msg;m.className='scmsg'+(r.ok?' ok':r.bad?' bad':'');if(r.ok){save();render();upd()}};
+    const r=attMark(a,w,attMode,now);buzz();m.textContent=r.msg;m.className='scmsg'+(r.ok?' ok':r.bad?' bad':'');const wh=$('#scWho');if(wh){wh.innerHTML=`<b>${esc(w.name)}</b>${w.no?`<span class="num">ID ${String(w.no).padStart(4,'0')}</span>`:''}<em>${esc((m=>m.charAt(0).toUpperCase()+m.slice(1))(r.msg.slice(w.name.length+1)))}</em>`;wh.className='scwho'+(r.ok?' ok':r.bad?' bad':'');wh.hidden=false;clearTimeout(scanS.whoT);scanS.whoT=setTimeout(()=>{wh.hidden=true},3000)}if(r.ok){save();render();upd()}};
   const tick=async()=>{if(!scanS||!scanS.on)return;
     try{if(v.readyState>=2){
       if(det){const r=await det.detect(v);if(r.length)hit(r[0].rawValue)}
