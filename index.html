@@ -307,6 +307,13 @@ body.printing{overflow:hidden}
 .scbox i{position:absolute;inset:18% 14%;border:3px solid var(--tub);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .scmsg{margin:0;font-size:19px;font-weight:700;text-align:center;min-height:1.4em}.scmsg.ok{color:#7ee2a0}.scmsg.bad{color:#ff9b8f}
 .sccnt{margin:4px 0 0;text-align:center;opacity:.75}
+
+.amode{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:3px;margin-top:6px}
+.amode button{border:0!important;border-radius:11px!important;min-height:44px;background:transparent}
+.amode button.on{background:var(--sea2);color:#fff}
+.scmode{margin:10px 0 0;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}.scmode button{color:#fff}.scmode button.on{background:var(--tub);color:#2a1300}
+.wk button.on.out{background:light-dark(#e6edf2,#1b2d38);border-color:light-dark(#9fb3c0,#3f5b6b)}
+.wk button.on.out::before{content:"\2713\2713  "}
 </style>
 </head>
 <body>
@@ -425,23 +432,33 @@ function render(){
 
 /* attendance */
 const present=a=>Object.keys(a.att||{}).length;
+const outCount=a=>Object.values(a.att||{}).filter(p=>p.out).length;
+let attMode='in';
 function wkChips(att){
-  return S.workers.map(w=>{const p=att[w.id];return `<button type="button" class="${p?'on':''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">since ${fmtTime(p.t)}</small>`:''}</button>`}).join('');
+  return S.workers.map(w=>{const p=att[w.id];return `<button type="button" class="${p?(p.out?'on out':'on'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">In ${fmtTime(p.t)}${p.out?` &middot; Out ${fmtTime(p.out)}`:''}</small>`:''}</button>`}).join('');
 }
 function renderAtt(){
-  const a=getArr(cur);if(!a)return;const n=present(a);
+  const a=getArr(cur);if(!a)return;const n=present(a),o=outCount(a);
   $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Workers</button></div>
-    <p class="hint">${S.workers.length?`${n} of ${S.workers.length} working this arrival. Scan their QR card, or tap a name to mark present or absent.`:'Add your workers once, then tap names to mark who is working this arrival.'}</p>
-    ${S.workers.length?`<div class="row2" style="margin-top:4px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div><div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
+    <p class="hint">${S.workers.length?`${n} timed in, ${o} timed out, of ${S.workers.length} workers. Choose Time in or Time out, then scan their QR card or tap their name.`:'Add your workers once, then record their time in and time out for each arrival.'}</p>
+    ${S.workers.length?`<div class="seg amode" id="aMode"><button type="button" data-am="in" class="${attMode==='in'?'on':''}">Time in</button><button type="button" data-am="out" class="${attMode==='out'?'on':''}">Time out</button></div>
+    <div class="row2" style="margin-top:8px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div><div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
 }
+function attMark(a,w,mode,now){const p=a.att[w.id];
+  if(mode==='in'){if(p)return{ok:false,msg:`${w.name} already timed in (${fmtTime(p.t)})`};a.att[w.id]={t:now,name:w.name};return{ok:true,msg:`${w.name} time in ${fmtTime(now)}`,undo:()=>{delete a.att[w.id]}}}
+  if(!p)return{ok:false,bad:true,msg:`${w.name} has no time in yet`};
+  if(p.out)return{ok:false,msg:`${w.name} already timed out (${fmtTime(p.out)})`};
+  p.out=now;return{ok:true,msg:`${w.name} time out ${fmtTime(now)}`,undo:()=>{delete p.out}}}
 function toggleAtt(a,wid){
-  const w=S.workers.find(x=>x.id===wid);if(!w)return;
-  if(a.att[wid]){const old=a.att[wid];delete a.att[wid];save();buzz();toast(w.name+' marked absent',()=>{a.att[wid]=old})}
-  else{a.att[wid]={t:Date.now(),name:w.name};save();buzz();toast(w.name+' present at '+fmtTime(a.att[wid].t),()=>{delete a.att[wid]})}
+  const w=S.workers.find(x=>x.id===wid);if(!w)return;const p=a.att[wid];
+  if(attMode==='in'&&p){const old=p;delete a.att[wid];save();buzz();toast(w.name+' time in removed',()=>{a.att[wid]=old});return}
+  if(attMode==='out'&&p&&p.out){const o=p.out;delete p.out;save();buzz();toast(w.name+' time out removed',()=>{p.out=o});return}
+  const r=attMark(a,w,attMode,Date.now());if(r.ok){save();buzz()}toast(r.msg,r.undo);
 }
 function setView(v){view=v;for(const b of document.querySelectorAll('#tabs button')){const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}render();window.scrollTo(0,0)}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 $('#att').addEventListener('click',e=>{const b=e.target.closest('[data-w]');const a=getArr(cur);
+  const am=e.target.closest('[data-am]');if(am){attMode=am.dataset.am;renderAtt();return}
   if(b&&a){toggleAtt(a,b.dataset.w);render()}
   else if(e.target.id==='wMan'||e.target.id==='wAdd1')openWorkers();
   else if(e.target.id==='qScan')openScan();
@@ -466,11 +483,14 @@ let scanS=null;
 async function openScan(){
   const a=getArr(cur);if(!a)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This phone or browser cannot open the camera here.');return}
-  const el=$('#scan');el.innerHTML=`<div class="scbar"><b>Scan worker QR</b><button class="sec" id="scClose">Done</button></div>
+  const el=$('#scan');el.innerHTML=`<div class="scbar"><b id="scT"></b><button class="sec" id="scClose">Done</button></div>
+    <div class="seg amode scmode" id="scMode"><button type="button" data-sm="in">Time in</button><button type="button" data-sm="out">Time out</button></div>
     <div class="scbox"><video id="scV" playsinline muted></video><i></i></div>
     <p class="scmsg" id="scMsg">Point the camera at a worker's QR card.</p><p class="sccnt" id="scCnt"></p>`;
   el.hidden=false;document.body.classList.add('printing');
-  const upd=()=>{$('#scCnt').textContent=`${present(a)} of ${S.workers.length} present`};upd();
+  const upd=()=>{$('#scCnt').textContent=`${present(a)} timed in, ${outCount(a)} timed out, of ${S.workers.length}`;$('#scT').textContent=attMode==='in'?'Scan for time in':'Scan for time out';
+    for(const x of $('#scMode').children)x.classList.toggle('on',x.dataset.sm===attMode)};upd();
+  $('#scMode').onclick=e=>{const x=e.target.closest('[data-sm]');if(!x)return;attMode=x.dataset.sm;if(scanS)scanS.last='';upd();renderAtt();const m=$('#scMsg');m.textContent='';m.className='scmsg'};
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
   catch(e){$('#scMsg').textContent='Camera not allowed. Allow camera access for this app in your phone settings, then try again.';return}
   const v=$('#scV');if(!v){stream.getTracks().forEach(t=>t.stop());return}v.srcObject=stream;await v.play().catch(()=>{});
@@ -481,8 +501,7 @@ async function openScan(){
   const hit=txt=>{const now=Date.now();if(txt===scanS.last&&now-scanS.lastT<3000)return;scanS.last=txt;scanS.lastT=now;
     const m=$('#scMsg');if(!txt.startsWith(QRP)){m.textContent='Not a worker QR card.';m.className='scmsg bad';return}
     const w=S.workers.find(x=>x.id===txt.slice(QRP.length));if(!w){m.textContent='This card is not on your worker list.';m.className='scmsg bad';return}
-    if(a.att[w.id]){m.textContent=`${w.name} is already present (${fmtTime(a.att[w.id].t)})`;m.className='scmsg';buzz();return}
-    a.att[w.id]={t:now,name:w.name,by:'qr'};save();render();buzz();m.textContent=`${w.name} present at ${fmtTime(now)}`;m.className='scmsg ok';upd()};
+    const r=attMark(a,w,attMode,now);buzz();m.textContent=r.msg;m.className='scmsg'+(r.ok?' ok':r.bad?' bad':'');if(r.ok){save();render();upd()}};
   const tick=async()=>{if(!scanS||!scanS.on)return;
     try{if(v.readyState>=2){
       if(det){const r=await det.detect(v);if(r.length)hit(r[0].rawValue)}
@@ -1047,10 +1066,11 @@ function lbRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Lightboa
 function kwRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Name','Fish','Size','Kilos']];
   for(const a of arrs)S.kw.filter(x=>x.arr===a.id).sort((p,q)=>p.t-q.t).forEach(x=>rows.push([a.date,a.boat,a.catchNo||'',x.name,spName(x.sp),x.size||'',x.kg]));return rows}
 function attRows(arrs){
-  const rows=[['Arrival date','Boat','Worker','Status','Marked present at']];
+  const dt=t=>{const d=new Date(t);return dayKey(d)+' '+fmtTime(t)};const hrs=p=>p&&p.out?r2((p.out-p.t)/3600000):'';
+  const rows=[['Arrival date','Boat','Worker','Status','Time in','Time out','Hours']];
   for(const a of arrs){const att=a.att||{};const seen=new Set();
-    for(const w of S.workers){seen.add(w.id);const p=att[w.id];rows.push([a.date,a.boat,w.name,p?'Present':'Absent',p?fmtTime(p.t):''])}
-    for(const id in att)if(!seen.has(id))rows.push([a.date,a.boat,att[id].name,'Present',fmtTime(att[id].t)])}
+    for(const w of S.workers){seen.add(w.id);const p=att[w.id];rows.push([a.date,a.boat,w.name,p?'Present':'Absent',p?dt(p.t):'',p&&p.out?dt(p.out):'',hrs(p)])}
+    for(const id in att)if(!seen.has(id))rows.push([a.date,a.boat,att[id].name,'Present',dt(att[id].t),att[id].out?dt(att[id].out):'',hrs(att[id])])}
   return rows;
 }
 const fileTag=a=>a.date+(a.boat?'-'+a.boat.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,''):'');
