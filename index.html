@@ -288,6 +288,19 @@ body.printing{overflow:hidden}
 .pnote{color:#a33;font-size:12px;margin:8px 0 0}
 .psig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:40px;font-size:12px;color:#444;text-align:center}.psig i{display:block;border-top:1px solid #111;margin-bottom:4px}
 @media print{body{background:#fff;padding:0}body>*:not(#prt){display:none!important}#prt{position:static;padding:0;background:#fff;overflow:visible}.pbar{display:none!important}.paper{box-shadow:none;max-width:none;border-radius:0;padding:0}}
+
+/* QR cards + scanner */
+.qrsheet{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qrc{background:#fff;color:#111;border:1px dashed #999;border-radius:12px;padding:12px;text-align:center;break-inside:avoid}
+.qrc svg{width:100%;max-width:150px;height:auto;display:block;margin:0 auto 6px}.qrc b{display:block;font-size:16px}.qrc span{display:block;font-size:11px;color:#555}
+@media print{.qrsheet{max-width:none;grid-template-columns:repeat(3,1fr)}.qrc{border-radius:0}}
+.scan{position:fixed;inset:0;z-index:40;background:#05141c;color:#fff;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom))}
+.scbar{display:flex;justify-content:space-between;align-items:center;gap:10px}.scbar b{font-size:20px}.scbar button{padding:0 20px;color:#0b2533;background:#e8f0f4}
+.scbox{position:relative;flex:1;margin:14px 0;border-radius:22px;overflow:hidden;background:#000;min-height:0}
+.scbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scbox i{position:absolute;inset:18% 14%;border:3px solid var(--tub);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.scmsg{margin:0;font-size:19px;font-weight:700;text-align:center;min-height:1.4em}.scmsg.ok{color:#7ee2a0}.scmsg.bad{color:#ff9b8f}
+.sccnt{margin:4px 0 0;text-align:center;opacity:.75}
 </style>
 </head>
 <body>
@@ -326,7 +339,8 @@ body.printing{overflow:hidden}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
-<div class="prt" id="prt" role="dialog" aria-modal="true" aria-label="Receipt" hidden></div>
+<div class="prt" id="prt" role="dialog" aria-modal="true" aria-label="Print" hidden></div>
+<div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="Scan QR" hidden></div>
 
 <script>
 {
@@ -411,8 +425,8 @@ function wkChips(att){
 function renderAtt(){
   const a=getArr(cur);if(!a)return;const n=present(a);
   $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Workers</button></div>
-    <p class="hint">${S.workers.length?`${n} of ${S.workers.length} working this arrival. Tap a name to mark present or absent.`:'Add your workers once, then tap names to mark who is working this arrival.'}</p>
-    ${S.workers.length?`<div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
+    <p class="hint">${S.workers.length?`${n} of ${S.workers.length} working this arrival. Scan their QR card, or tap a name to mark present or absent.`:'Add your workers once, then tap names to mark who is working this arrival.'}</p>
+    ${S.workers.length?`<div class="row2" style="margin-top:4px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div><div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
 }
 function toggleAtt(a,wid){
   const w=S.workers.find(x=>x.id===wid);if(!w)return;
@@ -423,7 +437,49 @@ function setView(v){view=v;for(const b of document.querySelectorAll('#tabs butto
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 $('#att').addEventListener('click',e=>{const b=e.target.closest('[data-w]');const a=getArr(cur);
   if(b&&a){toggleAtt(a,b.dataset.w);render()}
-  else if(e.target.id==='wMan'||e.target.id==='wAdd1')openWorkers()});
+  else if(e.target.id==='wMan'||e.target.id==='wAdd1')openWorkers();
+  else if(e.target.id==='qScan')openScan();
+  else if(e.target.id==='qCards')showQrCards()});
+/* ---------- QR attendance: printable worker cards + camera scanner (works offline; libraries are local files) ---------- */
+const libP={};const loadJs=src=>libP[src]||(libP[src]=new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{delete libP[src];no(new Error('Could not load '+src))};document.head.appendChild(t)}));
+const QRP='FCW:';
+async function showQrCards(){
+  try{await loadJs('qrcode.min.js')}catch(e){toast('Could not open the QR maker. Open the app once while online.');return}
+  const co=(S.company&&S.company.name)||'';
+  const svg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true})};
+  $('#prt').innerHTML=`<div class="pbar"><button class="sec" id="pClose">Close</button><button class="pri" id="pPrint">Print / Save PDF</button></div>
+  <div class="qrsheet">${S.workers.map(w=>`<div class="qrc">${svg(QRP+w.id)}<b>${esc(w.name)}</b>${co?`<span>${esc(co)}</span>`:''}</div>`).join('')}</div>`;
+  $('#prt').hidden=false;document.body.classList.add('printing')}
+let scanS=null;
+async function openScan(){
+  const a=getArr(cur);if(!a)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This phone or browser cannot open the camera here.');return}
+  const el=$('#scan');el.innerHTML=`<div class="scbar"><b>Scan worker QR</b><button class="sec" id="scClose">Done</button></div>
+    <div class="scbox"><video id="scV" playsinline muted></video><i></i></div>
+    <p class="scmsg" id="scMsg">Point the camera at a worker's QR card.</p><p class="sccnt" id="scCnt"></p>`;
+  el.hidden=false;document.body.classList.add('printing');
+  const upd=()=>{$('#scCnt').textContent=`${present(a)} of ${S.workers.length} present`};upd();
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+  catch(e){$('#scMsg').textContent='Camera not allowed. Allow camera access for this app in your phone settings, then try again.';return}
+  const v=$('#scV');if(!v){stream.getTracks().forEach(t=>t.stop());return}v.srcObject=stream;await v.play().catch(()=>{});
+  let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}}
+  if(!det){try{await loadJs('jsqr.min.js')}catch(e){$('#scMsg').textContent='Could not start the scanner. Open the app once while online.';closeScan();return}}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  scanS={stream,on:true,last:'',lastT:0};
+  const hit=txt=>{const now=Date.now();if(txt===scanS.last&&now-scanS.lastT<3000)return;scanS.last=txt;scanS.lastT=now;
+    const m=$('#scMsg');if(!txt.startsWith(QRP)){m.textContent='Not a worker QR card.';m.className='scmsg bad';return}
+    const w=S.workers.find(x=>x.id===txt.slice(QRP.length));if(!w){m.textContent='This card is not on your worker list.';m.className='scmsg bad';return}
+    if(a.att[w.id]){m.textContent=`${w.name} is already present (${fmtTime(a.att[w.id].t)})`;m.className='scmsg';buzz();return}
+    a.att[w.id]={t:now,name:w.name,by:'qr'};save();render();buzz();m.textContent=`${w.name} present at ${fmtTime(now)}`;m.className='scmsg ok';upd()};
+  const tick=async()=>{if(!scanS||!scanS.on)return;
+    try{if(v.readyState>=2){
+      if(det){const r=await det.detect(v);if(r.length)hit(r[0].rawValue)}
+      else{const k=Math.min(1,640/(v.videoWidth||640));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+        cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(d.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r&&r.data)hit(r.data)}}}catch(e){}
+    setTimeout(tick,150)};
+  tick()}
+function closeScan(){if(scanS){scanS.on=false;scanS.stream&&scanS.stream.getTracks().forEach(t=>t.stop());scanS=null}$('#scan').hidden=true;$('#scan').innerHTML='';document.body.classList.remove('printing')}
+$('#scan').addEventListener('click',e=>{if(e.target.id==='scClose')closeScan()});
 function openWorkers(){
   const view=()=>{openSheet(`<h2>Workers</h2><p class="hint">Your crew list. It is kept for every arrival.</p>
     <div class="row2" style="margin-top:0"><input id="wn" placeholder="Worker name" maxlength="40" autocomplete="off"><button class="pri" id="wOk">Add</button></div>
@@ -672,7 +728,7 @@ function showRcpt(r){if(!r)return;const a=getArr(r.arr)||{},co=S.company||{},kg=
   $('#prt').hidden=false;document.body.classList.add('printing');$('#pPrint').focus();}
 function closeRcpt(){$('#prt').hidden=true;$('#prt').innerHTML='';document.body.classList.remove('printing')}
 $('#prt').addEventListener('click',e=>{if(e.target.id==='pClose')closeRcpt();else if(e.target.id==='pPrint')window.print()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#prt').hidden)closeRcpt()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#prt').hidden)closeRcpt();if(!$('#scan').hidden)closeScan()}});
 function outRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Receipt no.','Buyer','Fish','Size','Grade','Weighings','Kilos','Price per kg','Amount']];
   for(const a of arrs){const rs=S.out.filter(r=>r.arr===a.id).sort((p,q)=>p.t-q.t);if(!rs.length)continue;const h=[a.date,a.boat,a.catchNo||''];
     for(const r of rs)for(const l of r.lines)rows.push([...h,r.no,r.buyer,l.sp?spName(l.sp):(l.grade==='DUROG'?'':'Mixed'),l.size||'',gradeName(l.grade),l.w.join(' + '),r2(lineKg(l)),l.price>0?l.price:'',l.price>0?+lineAmt(l).toFixed(2):'']);
