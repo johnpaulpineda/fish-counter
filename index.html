@@ -214,7 +214,13 @@ label.f{font-size:14px;font-weight:700;color:var(--mut)}
 .sheet::before{content:"";position:absolute;top:9px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
 .scrim{background:rgba(3,15,22,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .disp,.pad button{border-radius:18px}
-@media(min-width:1100px){header .hrow,header .day{max-width:1212px;margin-inline:auto}
+header .htot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ht{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
+.ht span{font-size:12px;font-weight:600;opacity:.72}.ht b{font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15}.ht b small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:0}
+.ht em{font-style:normal;font-size:11px;opacity:.7;line-height:1.25}
+.ht-all{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;background:rgba(242,140,40,.14);border-color:rgba(242,140,40,.38)}.ht-all span{font-size:15px;opacity:.9}.ht-all b{font-size:30px;color:#ffb469}
+@media(min-width:700px){header .htot{grid-template-columns:1.4fr 1fr 1fr 1fr}.ht-all{grid-column:auto;flex-direction:column;align-items:flex-start}.ht-all b{font-size:28px}.ht b{font-size:22px}}
+@media(min-width:1100px){header .htot,header .hrow,header .day{max-width:1212px;margin-inline:auto}
   .start,.total,.log{max-width:1212px;margin-left:auto;margin-right:auto}.list{max-width:1240px;margin-inline:auto}.add{display:block;max-width:1212px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){input,select,textarea,.bnav svg{transition:none}}
 </style>
@@ -230,15 +236,10 @@ label.f{font-size:14px;font-weight:700;color:var(--mut)}
     <button class="ib mid" id="dLbl" aria-label="Edit this arrival"></button>
     <button class="ib" id="bNew">+ New arrival</button>
   </div>
+  <div class="htot" id="totalBox" aria-live="polite"></div>
 </header>
 
 <section class="start" id="start" hidden><h2 style="margin:0 0 6px">No boat arrival yet</h2><p>Start a new arrival when your boat comes in, then count the tubs.</p><button class="pri wide" id="bStart">+ Start new arrival</button></section>
-<section class="total" id="totalBox" aria-live="polite">
-  <div class="lbl" id="tLbl">Grand total</div>
-  <div class="big num" id="tKg">0 <small>kg</small></div>
-  <div class="sub"><div><b class="num" id="tFull">0</b> full tubs</div><div><b class="num" id="tPart">0 kg</b> in partial tubs</div></div>
-  <div class="sub" id="tAll" hidden></div>
-</section>
 
 <main class="list" id="list"></main>
 <button class="add" id="bAdd">+ Add fish species</button>
@@ -315,16 +316,15 @@ const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name
 function render(){
   $('#coName').textContent=(S.company&&S.company.name)||'';
   const a=getArr(cur);
-  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||view!=='sum';$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='sum';$('#dLbl').parentNode.hidden=!a;
+  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||view!=='sum';$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='sum';$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
-  $('#tKg').innerHTML=fmtKg(t.kg)+' <small>kg</small>';
-  $('#tFull').textContent=t.full;
-  $('#tPart').textContent=fmtKg(t.part)+' kg';
-  $('#tLbl').textContent='Common total for this arrival, all species';
+  {const l=lbKg(cur),k=kwKg(cur);$('#totalBox').innerHTML=`<div class="ht ht-all"><span>Total kilos</span><b class="num">${fmtKg(t.kg+l+k)}<small> kg</small></b></div>
+    <div class="ht"><span>Common</span><b class="num">${fmtKg(t.kg)}<small> kg</small></b><em class="num">${t.full} tub${t.full===1?'':'s'} + ${fmtKg(t.part)} kg</em></div>
+    <div class="ht"><span>Lightboat</span><b class="num">${fmtKg(l)}<small> kg</small></b></div>
+    <div class="ht"><span>Kawil</span><b class="num">${fmtKg(k)}<small> kg</small></b></div>`}
   renderLog();renderAtt();renderLB();renderKW();renderOut();renderTime();renderSum();
-  {const c=totals(cur).kg,l=lbKg(cur),k=kwKg(cur);$('#tAll').hidden=!(l||k);$('#tAll').innerHTML=`<div>All sources <b class="num">${fmtKg(c+l+k)} kg</b></div><div class="num">Lightboat ${fmtKg(l)} kg &middot; Kawil ${fmtKg(k)} kg</div>`}
   $('#attN').textContent=S.workers.length?`${present(a)}/${S.workers.length}`:'';
   if(!S.species.length){$('#list').innerHTML='<div class="empty">No fish species yet.<br>Tap <b>+ Add fish species</b> below to start counting.</div>';return}
   $('#list').innerHTML=S.species.map(s=>{const x=totals(cur,s.id);const lt=S.entries.filter(e=>e.arr===cur&&e.sp===s.id).reduce((m,e)=>Math.max(m,e.t),0);
