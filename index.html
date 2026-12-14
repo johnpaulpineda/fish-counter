@@ -314,6 +314,11 @@ body.printing{overflow:hidden}
 .scmode{margin:10px 0 0;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}.scmode button{color:#fff}.scmode button.on{background:var(--tub);color:#2a1300}
 .wk button.on.out{background:light-dark(#e6edf2,#1b2d38);border-color:light-dark(#9fb3c0,#3f5b6b)}
 .wk button.on.out::before{content:"\2713\2713  "}
+
+.agh{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:15px;font-weight:800}.agh span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:13px}
+.agh.warn{color:light-dark(#b85e0c,#ffb05c)}.agh.warn span{background:light-dark(#fff1e2,#3a2a14);border-color:light-dark(#f2c08e,#6b4a1f)}
+.agh.dim{color:var(--mut)}.agh+.wk{margin-top:6px}
+.scleft{margin:6px 0 0;text-align:center;font-size:14px;color:#ffcf9a;max-height:4.5em;overflow:auto}
 </style>
 </head>
 <body>
@@ -434,15 +439,20 @@ function render(){
 const present=a=>Object.keys(a.att||{}).length;
 const outCount=a=>Object.values(a.att||{}).filter(p=>p.out).length;
 let attMode='in';
-function wkChips(att){
-  return S.workers.map(w=>{const p=att[w.id];return `<button type="button" class="${p?(p.out?'on out':'on'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">In ${fmtTime(p.t)}${p.out?` &middot; Out ${fmtTime(p.out)}`:''}</small>`:''}</button>`}).join('');
+function attGroups(a){const g={notIn:[],notOut:[],done:[]};for(const w of S.workers){const p=a.att[w.id];(!p?g.notIn:!p.out?g.notOut:g.done).push(w)}return g}
+function attLists(a){const g=attGroups(a),att=a.att,sec=(t,ws,cls)=>ws.length?`<h3 class="agh ${cls}">${t} <span class="num">${ws.length}</span></h3><div class="wk">${wkChips(att,ws)}</div>`:'';
+  return attMode==='out'
+    ?sec('Not yet timed out',g.notOut,'warn')+sec('Timed out',g.done,'')+sec('No time in',g.notIn,'dim')
+    :sec('Not yet timed in',g.notIn,'warn')+sec('Timed in',[...g.notOut,...g.done],'')}
+function wkChips(att,list){
+  return (list||S.workers).map(w=>{const p=att[w.id];return `<button type="button" class="${p?(p.out?'on out':'on'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">In ${fmtTime(p.t)}${p.out?` &middot; Out ${fmtTime(p.out)}`:''}</small>`:''}</button>`}).join('');
 }
 function renderAtt(){
   const a=getArr(cur);if(!a)return;const n=present(a),o=outCount(a);
   $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Workers</button></div>
     <p class="hint">${S.workers.length?`${n} timed in, ${o} timed out, of ${S.workers.length} workers. Choose Time in or Time out, then scan their QR card or tap their name.`:'Add your workers once, then record their time in and time out for each arrival.'}</p>
     ${S.workers.length?`<div class="seg amode" id="aMode"><button type="button" data-am="in" class="${attMode==='in'?'on':''}">Time in</button><button type="button" data-am="out" class="${attMode==='out'?'on':''}">Time out</button></div>
-    <div class="row2" style="margin-top:8px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div><div class="wk">${wkChips(a.att)}</div>`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
+    <div class="row2" style="margin-top:8px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div>${attLists(a)}`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
 }
 function attMark(a,w,mode,now){const p=a.att[w.id];
   if(mode==='in'){if(p)return{ok:false,msg:`${w.name} already timed in (${fmtTime(p.t)})`};a.att[w.id]={t:now,name:w.name};return{ok:true,msg:`${w.name} time in ${fmtTime(now)}`,undo:()=>{delete a.att[w.id]}}}
@@ -486,10 +496,11 @@ async function openScan(){
   const el=$('#scan');el.innerHTML=`<div class="scbar"><b id="scT"></b><button class="sec" id="scClose">Done</button></div>
     <div class="seg amode scmode" id="scMode"><button type="button" data-sm="in">Time in</button><button type="button" data-sm="out">Time out</button></div>
     <div class="scbox"><video id="scV" playsinline muted></video><i></i></div>
-    <p class="scmsg" id="scMsg">Point the camera at a worker's QR card.</p><p class="sccnt" id="scCnt"></p>`;
+    <p class="scmsg" id="scMsg">Point the camera at a worker's QR card.</p><p class="sccnt" id="scCnt"></p><p class="scleft" id="scLeft"></p>`;
   el.hidden=false;document.body.classList.add('printing');
   const upd=()=>{$('#scCnt').textContent=`${present(a)} timed in, ${outCount(a)} timed out, of ${S.workers.length}`;$('#scT').textContent=attMode==='in'?'Scan for time in':'Scan for time out';
-    for(const x of $('#scMode').children)x.classList.toggle('on',x.dataset.sm===attMode)};upd();
+    for(const x of $('#scMode').children)x.classList.toggle('on',x.dataset.sm===attMode);
+    const g=attGroups(a),left=attMode==='in'?g.notIn:g.notOut;$('#scLeft').textContent=left.length?(attMode==='in'?'Not yet timed in: ':'Not yet timed out: ')+left.map(w=>w.name).join(', '):(attMode==='in'?'Everyone has timed in.':'Everyone who timed in has timed out.')};upd();
   $('#scMode').onclick=e=>{const x=e.target.closest('[data-sm]');if(!x)return;attMode=x.dataset.sm;if(scanS)scanS.last='';upd();renderAtt();const m=$('#scMsg');m.textContent='';m.className='scmsg'};
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
   catch(e){$('#scMsg').textContent='Camera not allowed. Allow camera access for this app in your phone settings, then try again.';return}
