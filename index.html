@@ -464,15 +464,14 @@ const hrRate=type=>S.rates.dayRate/S.rates.dayHrs*(type==='OT'?S.rates.ot/100:ty
 const fmtH=h=>fmtKg(h)+' h';
 function timeTot(list){const t={REG:0,OT:0,ND:0,pREG:0,pOT:0,pND:0,pay:0};for(const x of list){const h=tHrs(x),p=h*hrRate(x.type);t[x.type]+=h;t['p'+x.type]+=p;t.pay+=p}return t}
 const trList=arr=>S.tr.filter(x=>x.arr===arr).sort((p,q)=>(p.date+p.in)<(q.date+q.in)?-1:(p.date+p.in)>(q.date+q.in)?1:p.t-q.t);
-function renderTime(){const a=getArr(cur),tr=a.trip||{},es=trList(cur),t=timeTot(es);const named=es.some(x=>x.name);
+function renderTime(){const a=getArr(cur),tr=a.trip||{},es=trList(cur),t=timeTot(es);
   const when=(d,tm)=>d||tm?esc((d?shortDay(d):'')+(tm?' '+fmtHM(tm):'')):'<span class="miss">not set</span>';
   $('#trv').innerHTML=`<h2>Time record</h2>
     <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span>${tr.sleep?`<span>Hours of sleep <b class="num">${esc(tr.sleep)}</b></span>`:''}<small>Tap to change</small></button>
     ${es.length?`<table class="sumt" style="margin:4px 0 12px">${TT.map(([k,l])=>t[k]?`<tr><td>${l}</td><td class="num" style="text-align:right">${fmtH(t[k])}</td><td class="num">${peso(t['p'+k])}</td></tr>`:'').join('')}
       <tr class="big"><td>Total pay</td><td></td><td class="num">${peso(t.pay)}</td></tr></table>`:''}
     <button class="pri wide" id="trAdd" style="margin:0">+ Add time</button>
-    ${es.length?[...groupBy(es,'name')].map(([n,xs])=>`<div class="grp">${named?`<h3><span>${esc(n||'No name')}</span><span class="num">${fmtH(xs.reduce((m,x)=>m+tHrs(x),0))} &middot; ${peso(timeTot(xs).pay)}</span></h3>`:''}
-      ${xs.map(x=>`<div class="ent tap" data-tr="${esc(x.id)}"><div class="w"><b>${esc(shortDay(x.date))} &middot; ${x.type}</b><span class="num">${fmtHM(x.in)} &ndash; ${fmtHM(x.out)}${x.brk?` &middot; ${fmtKg(x.brk)} h break`:''}</span></div><b class="num">${fmtH(tHrs(x))}</b></div>`).join('')}</div>`).join('')
+    ${es.length?`<div class="grp">${es.map(x=>`<div class="ent tap" data-tr="${esc(x.id)}"><div class="w"><b>${esc(shortDay(x.date))} &middot; ${x.type}</b><span class="num">${fmtHM(x.in)} &ndash; ${fmtHM(x.out)}${x.brk?` &middot; ${fmtKg(x.brk)} h break`:''}</span></div><b class="num">${fmtH(tHrs(x))}</b></div>`).join('')}</div>`
       :`<p class="hint" style="margin-top:12px">Add a row for each work period: Regular, Overtime or Night diff. Pay uses &#8369;${fmtKg(S.rates.dayRate)} a day for ${fmtKg(S.rates.dayHrs)} hours (Menu &rarr; Settings &rarr; Summary rates).</p>`}`;
 }
 $('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))return openTrip();if(e.target.id==='trAdd')return openTime();const r=e.target.closest('[data-tr]');if(r)openTime(r.dataset.tr)});
@@ -484,17 +483,16 @@ function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tpOk">Save</button></div>`);
   $('#tpOk').onclick=()=>{const old=a.trip;a.trip={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value,sleep:$('#tsl').value.trim()};save();render();closeSheet();toast('Trip times saved',()=>{a.trip=old})}}
 function openTime(id){const ed=id?S.tr.find(x=>x.id===id):null;const a=getArr(cur);const last=trList(cur).slice(-1)[0]||{};
-  let type=ed?ed.type:'REG';const names=[...new Set([...S.workers.map(w=>w.name),...S.tr.map(x=>x.name).filter(Boolean)])];
+  let type=ed?ed.type:'REG';
   openSheet(`<h2>${ed?'Edit time':'Add time'}</h2>
     <label class="f">Type</label><div class="seg" id="tTy">${TT.map(([k,l])=>`<button type="button" data-t="${k}" class="${k===type?'on':''}">${l}</button>`).join('')}</div>
     <div class="rrow2"><div><label class="f" for="tDt">Date</label><input id="tDt" type="date" value="${esc(ed?ed.date:(last.date||(a.trip&&a.trip.depD)||a.date))}"></div>
     <div><label class="f" for="tBr">Break (hours)</label><input id="tBr" inputmode="decimal" autocomplete="off" value="${ed?(ed.brk||0):1}"></div></div>
     <div class="rrow2"><div><label class="f" for="tIn">Time in</label><input id="tIn" type="time" value="${esc(ed?ed.in:'')}"></div><div><label class="f" for="tOut">Time out</label><input id="tOut" type="time" value="${esc(ed?ed.out:'')}"></div></div>
-    <label class="f" for="tNm">Name <span style="font-weight:400">(optional)</span></label><input id="tNm" list="tNmL" maxlength="40" autocomplete="off" value="${esc(ed?ed.name||'':(last.name||''))}" placeholder="Leave blank for the whole crew"><datalist id="tNmL">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <p class="det" id="tHr" style="margin-top:10px"></p>
+        <p class="det" id="tHr" style="margin-top:10px"></p>
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tOk">${ed?'Save':'Add'}</button></div>
     ${ed?'<button class="dng wide" id="tDel">Delete</button>':''}`);
-  const rec=()=>({type,date:$('#tDt').value,in:$('#tIn').value,out:$('#tOut').value,brk:Math.max(0,parseFloat(String($('#tBr').value).replace(',','.'))||0),name:$('#tNm').value.trim()});
+  const rec=()=>({type,date:$('#tDt').value,in:$('#tIn').value,out:$('#tOut').value,brk:Math.max(0,parseFloat(String($('#tBr').value).replace(',','.'))||0)});
   const calc=()=>{const x=rec();$('#tHr').innerHTML=x.in&&x.out?`<b class="num">${fmtH(tHrs(x))}</b> &times; ${peso(hrRate(type))}/h = <b class="num">${peso(tHrs(x)*hrRate(type))}</b>${hm(x.out)<=hm(x.in)?' &middot; ends next day':''}`:''};
   for(const i of ['tIn','tOut','tBr'])$('#'+i).addEventListener('input',calc);$('#tBr').addEventListener('input',()=>{$('#tBr').dataset.typed='1'});calc();
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-t]');
@@ -502,13 +500,13 @@ function openTime(id){const ed=id?S.tr.find(x=>x.id===id):null;const a=getArr(cu
     if(e.target.id==='tDel'){const i=S.tr.indexOf(ed);S.tr.splice(i,1);save();render();closeSheet();toast('Time deleted',()=>{S.tr.splice(i,0,ed)});return}
     if(e.target.id!=='tOk')return;const x=rec();if(!x.date){toast('Pick the date');return}if(!x.in||!x.out){toast('Enter time in and time out');return}
     if(ed){const old={...ed};Object.assign(ed,x);save();render();closeSheet();toast('Saved',()=>Object.assign(ed,old));return}
-    const n={id:uid(),arr:cur,t:Date.now(),...x};S.tr.push(n);save();render();closeSheet();buzz();toast(`+${fmtH(tHrs(n))} ${n.type}${n.name?' · '+n.name:''}`,()=>{const i=S.tr.indexOf(n);if(i>=0)S.tr.splice(i,1)})};
+    const n={id:uid(),arr:cur,t:Date.now(),...x};S.tr.push(n);save();render();closeSheet();buzz();toast(`+${fmtH(tHrs(n))} ${n.type}`,()=>{const i=S.tr.indexOf(n);if(i>=0)S.tr.splice(i,1)})};
 }
-function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Name','Date','Type','Time in','Time out','Break hrs','Hours','Rate per hour','Pay']];
+function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Date','Type','Time in','Time out','Break hrs','Hours','Rate per hour','Pay']];
   for(const a of arrs){const tr=a.trip||{},es=trList(a.id);if(!es.length&&!tr.depD&&!tr.arrT)continue;
     const h=[a.date,a.boat,a.catchNo||'',[tr.depD,tr.depT].filter(Boolean).join(' '),[tr.arrD,tr.arrT].filter(Boolean).join(' '),tr.sleep||''];
-    for(const x of es)rows.push([...h,x.name||'',x.date,x.type,x.in,x.out,x.brk||0,r2(tHrs(x)),r2(hrRate(x.type)),+(tHrs(x)*hrRate(x.type)).toFixed(2)]);
-    const t=timeTot(es);if(es.length)rows.push([...h,'','','TOTAL','','','',r2(t.REG+t.OT+t.ND),'',+t.pay.toFixed(2)]);else rows.push(h)}
+    for(const x of es)rows.push([...h,x.date,x.type,x.in,x.out,x.brk||0,r2(tHrs(x)),r2(hrRate(x.type)),+(tHrs(x)*hrRate(x.type)).toFixed(2)]);
+    const t=timeTot(es);if(es.length)rows.push([...h,'','TOTAL','','','',r2(t.REG+t.OT+t.ND),'',+t.pay.toFixed(2)]);else rows.push(h)}
   return rows}
 
 function renderLog(){
