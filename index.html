@@ -336,6 +336,10 @@ body.printing{overflow:hidden}
 .wl .wr .hrs{text-align:right;font-size:16px;font-weight:800;color:var(--ink)}.wl .wr .hrs .dash{color:var(--mut);font-weight:400}.wlh span:last-child{text-align:right}
 @media(max-width:420px){.wlh,.wl .wr{gap:5px;grid-template-columns:minmax(0,1fr) 84px 84px 42px}.wl .wr input[type=time]::-webkit-calendar-picker-indicator{display:none}.wl .wr .wn{padding-left:10px;font-size:15px}.wlh{padding-left:10px}.wl .wr input[type=time]{font-size:13px;padding:8px 2px}}
 @media(min-width:700px){.wlh,.wl .wr{grid-template-columns:minmax(0,1fr) 120px 120px 70px}}
+.atbar{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch;margin-top:8px}
+.atbar .amode{margin-top:0}.atbar>button{min-height:50px;padding:0 6px;white-space:nowrap;font-size:15px}
+.atbar .amode button{padding:0 4px;white-space:nowrap;font-size:15px}
+@media(max-width:420px){.atbar{gap:6px}.atbar>button,.atbar .amode button{font-size:14px}}
 </style>
 </head>
 <body>
@@ -481,8 +485,7 @@ function renderAtt(){
   const a=getArr(cur);if(!a)return;const n=present(a),o=outCount(a);
   $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Labors</button></div>
     <p class="hint">${S.workers.length?`${n} timed in, ${o} timed out, of ${S.workers.length} labors. Choose Time in or Time out, then scan their QR card or tap their name. To fix a time, tap it and type the right time.`:'Add your labors once, then record their time in and time out for each arrival.'}</p>
-    ${S.workers.length?`<div class="seg amode" id="aMode"><button type="button" data-am="in" class="${attMode==='in'?'on':''}">Time in</button><button type="button" data-am="out" class="${attMode==='out'?'on':''}">Time out</button></div>
-    <div class="row2" style="margin-top:8px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div>${attLists(a)}`:'<button class="pri wide" id="wAdd1">+ Add labors</button>'}`;
+    ${S.workers.length?`<div class="atbar"><div class="seg amode" id="aMode"><button type="button" data-am="in" class="${attMode==='in'?'on':''}">Time in</button><button type="button" data-am="out" class="${attMode==='out'?'on':''}">Time out</button></div><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR</button></div>${attLists(a)}`:'<button class="pri wide" id="wAdd1">+ Add labors</button>'}`;
 }
 function attMark(a,w,mode,now){const p=a.att[w.id];
   if(mode==='in'){if(p)return{ok:false,msg:`${w.name} already timed in (${fmtTime(p.t)})`};a.att[w.id]={t:now,name:w.name};return{ok:true,msg:`${w.name} time in ${fmtTime(now)}`,undo:()=>{delete a.att[w.id]}}}
