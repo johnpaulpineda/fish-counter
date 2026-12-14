@@ -38,6 +38,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
 .gtot{background:var(--bg);border-radius:14px;padding:10px 14px;margin:12px 0 4px;text-align:center}.gtot span{display:block;color:var(--mut);font-size:14px}.gtot b{font-size:30px;font-weight:800}
+.qadd{background:var(--bg);border-radius:14px;padding:12px;margin:0 0 4px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--mut);min-height:58px;padding:4px 0;border-radius:12px}
@@ -327,14 +328,31 @@ const kwKg=arr=>S.kw.filter(x=>x.arr===arr).reduce((m,x)=>m+x.kg,0);
 const amt=x=>x.price>0?x.kg*x.price:0;
 const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});
 function groupBy(list,key){const m=new Map();for(const x of list){const k=x[key]||'';if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m}
+const lbF={boat:null,sp:null,size:null};
 function renderLB(){
-  const es=S.lb.filter(x=>x.arr===cur).sort((a,b)=>a.t-b.t);const tot=lbKg(cur);
+  const es=S.lb.filter(x=>x.arr===cur).sort((a,b)=>a.t-b.t);const tot=lbKg(cur);const last=[...S.lb].sort((a,b)=>b.t-a.t)[0]||{};
+  if(lbF.boat==null)lbF.boat=last.boat||S.lightboats[0]||'';if(lbF.sp==null||!S.species.some(x=>x.id===lbF.sp))lbF.sp=(S.species.some(x=>x.id===last.sp)?last.sp:(S.species[0]||{}).id)||'';if(lbF.size==null)lbF.size=last.size||'';
+  const boats=S.lightboats.includes(lbF.boat)||!lbF.boat?S.lightboats:[lbF.boat,...S.lightboats];
+  const form=!S.species.length?'<p class="hint">Add a fish species on the Common page first.</p>':`<div class="qadd">
+    <div class="rrow2"><div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}</select>`
+      :`<input id="qBoat" maxlength="40" placeholder="e.g. RV-2" value="${esc(lbF.boat)}" autocomplete="off">`}</div>
+    <div><label class="f" for="qFish" style="margin-top:0">Fish</label><select id="qFish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===lbF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+    <div class="seg" id="qSz" style="margin-top:10px">${['',...SIZES].map(z=>`<button type="button" data-qz="${z}" class="${z===lbF.size?'on':''}">${z||'No size'}</button>`).join('')}</div>
+    <div class="wrow" style="margin-top:10px"><input id="qKg" inputmode="decimal" autocomplete="off" placeholder="Kilos" aria-label="Kilos"><button class="pri" id="qAdd" style="padding:0 26px">Add</button></div></div>`;
   $('#lbv').innerHTML=`<h2>Lightboat</h2><div class="kv"><span class="hint" style="margin:0">Total for this arrival</span><b class="num">${fmtKg(tot)} kg</b></div>
-    <button class="pri wide" id="lbAdd" style="margin:0">+ Add lightboat kilos</button>
+    ${form}
     ${es.length?[...groupBy(es,'boat')].map(([b,xs])=>`<div class="grp"><h3><span>${esc(b||'No lightboat')}</span><span class="num">${fmtKg(xs.reduce((m,x)=>m+x.kg,0))} kg</span></h3>
       ${xs.map(x=>`<div class="ent tap" data-lb="${esc(x.id)}"><div class="w"><b>${esc(fishLbl(x))}</b><span class="num">${fmtTime(x.t)}</span></div><b class="num">${fmtKg(x.kg)} kg</b></div>`).join('')}</div>`).join('')
-      :`<p class="hint" style="margin-top:12px">${S.lightboats.length?'No lightboat kilos yet.':'Add your lightboats first in Menu &rarr; Settings &rarr; Lightboats, or type one when you add kilos.'}</p>`}`;
+      :`<p class="hint" style="margin-top:12px">${S.lightboats.length?'No lightboat kilos yet. Pick the lightboat, fish and size, type the kilos and tap Add. Tap a row later to change or delete it.':'Add your lightboats in Menu &rarr; Settings &rarr; Lightboats, or type one above.'}</p>`}`;
+  const k=$('#qKg');if(k)k.onkeydown=e=>{if(e.key==='Enter')quickLB()};
 }
+function quickLB(){const kg=parseFloat(String($('#qKg').value).replace(',','.'));const w=$('#qBoat').value.trim();
+  if(!w){toast('Pick a lightboat');$('#qBoat').focus();return}if(!(kg>0)){toast('Enter the kilos');$('#qKg').focus();return}
+  if(!S.lightboats.includes(w))S.lightboats.push(w);lbF.boat=w;lbF.sp=$('#qFish').value;
+  const x={id:uid(),arr:cur,t:Date.now(),sp:lbF.sp,size:lbF.size,kg,boat:w};S.lb.push(x);save();render();buzz();
+  toast(`+${fmtKg(kg)} kg ${fishLbl(x)} · ${w}`,()=>{const i=S.lb.indexOf(x);if(i>=0)S.lb.splice(i,1)});
+  const k=$('#qKg');if(k)k.focus()}
+$('#lbv').addEventListener('change',e=>{if(e.target.id==='qBoat')lbF.boat=e.target.value.trim();if(e.target.id==='qFish')lbF.sp=e.target.value});
 function renderKW(){
   const es=S.kw.filter(x=>x.arr===cur).sort((a,b)=>a.t-b.t);const tot=kwKg(cur),ta=es.reduce((m,x)=>m+amt(x),0),miss=es.filter(x=>!(x.price>0)).length;
   $('#kwv').innerHTML=`<h2>Kawil</h2><div class="kv"><span class="hint" style="margin:0">Total for this arrival</span><b class="num">${fmtKg(tot)} kg</b></div>
@@ -344,7 +362,8 @@ function renderKW(){
       ${xs.map(x=>`<div class="ent tap" data-kw="${esc(x.id)}"><div class="w"><b>${esc(fishLbl(x))}</b><span class="num">${fmtKg(x.kg)} kg &times; ${x.price>0?peso(x.price):'<span class="miss">no price</span>'}</span></div><b class="num">${peso(amt(x))}</b></div>`).join('')}</div>`).join('')
       :'<p class="hint" style="margin-top:12px">No kawil yet. Tap a row later to add or change its price.</p>'}`;
 }
-$('#lbv').addEventListener('click',e=>{if(e.target.id==='lbAdd')openKg('lb');else{const r=e.target.closest('[data-lb]');if(r)openKg('lb',r.dataset.lb)}});
+$('#lbv').addEventListener('click',e=>{const z=e.target.closest('[data-qz]');if(z){lbF.size=z.dataset.qz;for(const b of $('#qSz').children)b.classList.toggle('on',b.dataset.qz===lbF.size);return}
+  if(e.target.id==='qAdd')return quickLB();const r=e.target.closest('[data-lb]');if(r)openKg('lb',r.dataset.lb)});
 $('#kwv').addEventListener('click',e=>{if(e.target.id==='kwAdd')openKg('kw');else{const r=e.target.closest('[data-kw]');if(r)openKg('kw',r.dataset.kw)}});
 function openKg(kind,editId){
   const L=kind==='lb',list=L?S.lb:S.kw,ed=editId?list.find(x=>x.id===editId):null;
