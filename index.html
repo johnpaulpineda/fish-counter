@@ -262,6 +262,13 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 .sp .name .spst i{font-style:normal;opacity:.6}
 .sp .name .splt{display:block;color:var(--mut);font-weight:500;font-size:11.5px;margin-top:2px}
 @media(min-width:700px){.sp .name{font-size:20px}.sp .name .spst{font-size:14px}.sp .name .spst b{font-size:22px}.sp .name .splt{font-size:13px}}
+
+/* make fish name clearly different from the total (JP 2026-12-14) */
+.sp .name{font-size:16px;font-weight:800;letter-spacing:-.035em;overflow-wrap:normal}
+.sp .name .spst{margin-top:6px}
+.sp .name .spst b{font-size:14px;font-weight:700;color:var(--sea2);letter-spacing:0}
+@media(prefers-color-scheme:dark){.sp .name .spst b{color:#7cc3ea}}
+@media(min-width:700px){.sp .name{font-size:22px}.sp .name .spst b{font-size:16px}}
 </style>
 </head>
 <body>
