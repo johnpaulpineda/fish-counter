@@ -46,6 +46,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .wts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}.wts i{font-style:normal;color:var(--mut);font-weight:700}.ent .w .wts{display:flex}.wt{min-height:34px;min-width:0;padding:0 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--ink)}
 .linkb{background:none;min-height:36px;padding:0;color:var(--sea2);font-size:14px;font-weight:600;text-decoration:underline}.seg.qsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.qadd .qsz button{padding:0 4px}
 .qadd{background:var(--bg);border-radius:14px;padding:10px;margin:0 0 4px}.qadd .f{font-size:14px;margin-top:8px}.qadd select,.qadd input{padding:10px;font-size:17px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
+.adet{background:var(--bg);border-radius:14px;padding:4px 12px 12px;margin:6px 0 10px}.adet h3{margin:10px 0 0;font-size:17px;display:flex;justify-content:space-between}.adet h3 small{color:var(--mut);font-weight:600}.adet input,.adet select,.adet textarea{background:var(--card)}.adet textarea{min-height:0;height:4.2em}.adet .row2{align-items:end}@media(max-width:699px){.adet .vrow{grid-template-columns:1fr 1fr}.adet .vrow>div:first-child{grid-column:1/-1}}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--mut);min-height:58px;padding:4px 0;border-radius:12px}
@@ -212,7 +213,7 @@ function migrate(){if(!Array.isArray(S.arrivals))S.arrivals=[];if(!Array.isArray
 if(!S.rates||typeof S.rates!=='object')S.rates=JSON.parse(JSON.stringify(DEF_RATES));if(!(S.rates.icePeso>=0)){S.rates.icePeso=S.rates.ice>=0?S.rates.ice/100:0.25;delete S.rates.ice}for(const k in DEF_RATES)if(S.rates[k]==null)S.rates[k]=JSON.parse(JSON.stringify(DEF_RATES[k]));if(!Array.isArray(S.workers))S.workers=[];
 if(!S.company||typeof S.company!=='object')S.company={name:'',address:''};
 if(!Array.isArray(S.vessels)){S.vessels=[];for(const a of S.arrivals)if(a.boat&&!S.vessels.includes(a.boat))S.vessels.push(a.boat)}
-for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};
+for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};for(const a of S.arrivals)if(a.notes==null||a.notes==='undefined')a.notes='';
 /* migrate older day-based records into one arrival per day */
 for(const e of S.entries){if(e.arr)continue;let a=S.arrivals.find(x=>x.mig===e.day);
   if(!a){a={id:uid(),date:e.day,boat:'',notes:'',att:{},created:e.t||Date.now(),mig:e.day};S.arrivals.push(a)}e.arr=a.id;delete e.day}
@@ -656,21 +657,21 @@ function openDays(){
     <button class="sec wide" data-close>Close</button>`);
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){setCur(b.dataset.a);render();closeSheet()}else if(e.target.id==='aNew')openNewArr()};
 }
-function arrForm(a){
+function arrForm(a,px=''){
   const last=sortedArr()[0]||{};const sel=a?a.boat:(S.vessels.includes(last.boat)?last.boat:S.vessels[0]||'');
   const opts=[...S.vessels];if(sel&&!opts.includes(sel))opts.unshift(sel);
-  return `<label class="f" for="ad">Date the boat arrived</label><input id="ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
-    <div class="vrow"><div><label class="f" for="ab">Vessel</label><select id="ab">${opts.length?'':'<option value="">No vessels yet</option>'}${opts.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
-    <div><label class="f" for="acn">Catch no.</label><input id="acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(sel))}" placeholder="1"></div>
-    <div><label class="f" for="alb">Lightboats</label><input id="alb" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(String(lbCount(a?a.id:'')))}"></div></div>
+  return `<label class="f" for="${px}ad">Date the boat arrived</label><input id="${px}ad" type="date" value="${esc(a?a.date:dayKey(new Date()))}">
+    <div class="vrow"><div><label class="f" for="${px}ab">Vessel</label><select id="${px}ab">${opts.length?'':'<option value="">No vessels yet</option>'}${opts.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
+    <div><label class="f" for="${px}acn">Catch no.</label><input id="${px}acn" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(a?a.catchNo||'':nextCatch(sel))}" placeholder="1"></div>
+    <div><label class="f" for="${px}alb">Lightboats</label><input id="${px}alb" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(String(lbCount(a?a.id:'')))}"></div></div>
     ${S.vessels.length?'':'<p class="hint" style="margin-top:6px">Add your vessels in Menu &rarr; Vessels.</p>'}
-    <div class="row2" style="margin-top:0"><div><label class="f" for="ar1">Primary recorder</label><input id="ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
-      <div><label class="f" for="ar2">Secondary recorder</label><input id="ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
-    <label class="f" for="apy">Payao no(s).</label><textarea id="apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
-    <label class="f" for="an">Notes (optional)</label><input id="an" maxlength="120" autocomplete="off" value="${esc(a?a.notes:'')}" placeholder="e.g. buyer, port">`;
+    <div class="row2" style="margin-top:0"><div><label class="f" for="${px}ar1">Primary recorder</label><input id="${px}ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
+      <div><label class="f" for="${px}ar2">Secondary recorder</label><input id="${px}ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
+    <label class="f" for="${px}apy">Payao no(s).</label><textarea id="${px}apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
+    <label class="f" for="${px}an">Notes (optional)</label><input id="${px}an" maxlength="120" autocomplete="off" value="${esc(a?a.notes||'':'')}" placeholder="e.g. buyer, port">`;
 }
-function readForm(){return {date:$('#ad').value||dayKey(new Date()),boat:$('#ab').value.trim(),notes:$('#an').value.trim(),
-  catchNo:$('#acn').value.trim(),lbCount:(v=>v>=0?v:lbCount(''))(parseInt($('#alb').value,10)),rec1:$('#ar1').value.trim(),rec2:$('#ar2').value.trim(),payao:$('#apy').value.trim()}}
+function readForm(px=''){return {date:$('#'+px+'ad').value||dayKey(new Date()),boat:$('#'+px+'ab').value.trim(),notes:$('#'+px+'an').value.trim(),
+  catchNo:$('#'+px+'acn').value.trim(),lbCount:(v=>v>=0?v:lbCount(''))(parseInt($('#'+px+'alb').value,10)),rec1:$('#'+px+'ar1').value.trim(),rec2:$('#'+px+'ar2').value.trim(),payao:$('#'+px+'apy').value.trim()}}
 /* next catch no. for a vessel = its highest catch no. + 1 */
 function nextCatch(boat,skipId){const n=S.arrivals.filter(x=>x.id!==skipId&&(x.boat||'').toLowerCase()===boat.toLowerCase()).map(x=>parseInt(x.catchNo,10)).filter(n=>n>0);return n.length?String(Math.max(...n)+1):(boat?'1':'')}
 function openNewArr(){
@@ -695,15 +696,17 @@ function openEditArr(){
     <button class="dng wide" id="aDel">Delete this arrival</button>`);
   $('#sheet').onclick=e=>{
     if(e.target.id==='aOk'){const old=JSON.parse(JSON.stringify(a));delete old.att;Object.assign(a,readForm());save();render();closeSheet();toast('Arrival saved',()=>Object.assign(a,old))}
-    else if(e.target.id==='aDel'){const n=S.entries.filter(x=>x.arr===a.id).length;
+    else if(e.target.id==='aDel')confirmDelArr()};
+}
+function confirmDelArr(){const a=getArr(cur);if(!a)return;{const n=S.entries.filter(x=>x.arr===a.id).length;
       openSheet(`<h2>Delete this arrival?</h2><p class="hint">${esc(arrLabel(a))}. Its ${n} recorded entr${n===1?'y':'ies'} will be deleted too. You can undo right after.</p>
         <div class="row2"><button class="sec" data-close>Keep it</button><button class="dng" id="yDel">Delete</button></div>`);
       $('#sheet').onclick=ev=>{if(ev.target.id!=='yDel')return;const oldA=S.arrivals,oldE=S.entries,oldL=S.lb,oldK=S.kw,oldO=S.out,oldT=S.tr,prev=cur;
         S.arrivals=S.arrivals.filter(x=>x.id!==a.id);S.entries=S.entries.filter(x=>x.arr!==a.id);S.lb=S.lb.filter(x=>x.arr!==a.id);S.kw=S.kw.filter(x=>x.arr!==a.id);S.out=S.out.filter(x=>x.arr!==a.id);S.tr=S.tr.filter(x=>x.arr!==a.id);setCur((sortedArr()[0]||{}).id||null);render();closeSheet();
-        toast('Arrival deleted',()=>{S.arrivals=oldA;S.entries=oldE;S.lb=oldL;S.kw=oldK;S.out=oldO;S.tr=oldT;setCur(prev)})}}};
+        toast('Arrival deleted',()=>{S.arrivals=oldA;S.entries=oldE;S.lb=oldL;S.kw=oldK;S.out=oldO;S.tr=oldT;setCur(prev)})}}
 }
 $('#bDays').onclick=openDays;
-$('#dLbl').onclick=openEditArr;
+$('#dLbl').onclick=()=>{setView('sum');const d=$('#sumArr');if(d)d.scrollIntoView({block:'start'})};
 $('#bNew').onclick=openNewArr;
 $('#bStart').onclick=openNewArr;
 
@@ -743,17 +746,23 @@ function renderSum(){const a=getArr(cur),x=summary(cur),R=S.rates;
   const sp=S.species.map(s=>[s.name,totals(cur,s.id).kg]).filter(z=>z[1]>0);
   const d=parseDay(a.date).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
   $('#sumv').innerHTML=`<div class="shead">${S.company.name?`<b>${esc(S.company.name)}</b>${S.company.address?`<span>${esc(S.company.address)}</span>`:''}`:''}</div>
-  <table class="sumt info"><tr><td>Vessel</td><td>${esc(a.boat||'-')}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</td></tr><tr><td>Date</td><td>${esc(d)}</td></tr><tr><td>Payao no.</td><td>${a.payao?esc(a.payao):'<span style="color:var(--mut);font-weight:400">not set</span>'}</td></tr>
-  <tr><td>Lightboats</td><td class="num">${x.n}</td></tr></table>
+  <div class="adet" id="sumArr"><h3>Arrival details <small id="sumSaved"></small></h3>${arrForm(a,'s_')}</div>
   <div class="gtot"><span>Total kilos (Common, LB, Kawil)</span><b class="num">${fmt2(x.common+x.lb+x.kw)} kg</b></div>
   <h2 style="margin-top:14px">Summary report</h2>
   ${x.common?`<table class="sumt">${sp.map(([n,k])=>`<tr class="res"><td>${esc(n)}</td><td class="num">${fmt2(k)} kg</td></tr>`).join('')}
   ${row('Total kilos',x.common,'big')}${row(`Service (${R.service}% of ${fmt2(Math.floor(x.common/R.serviceRound)*R.serviceRound)})`,-x.service)}
   ${row(`${x.n}LB B.LANTSA`,-x.lantsa)}${row(`${x.n}LB`,-x.lb3)}
   ${row(`Bit-Bit (${R.bitbit}%)`,-x.bit)}${row('Total',x.total,'big')}<tr class="big"><td>Icebacker <span style="font-weight:400;font-size:14px">(${peso(R.icePeso)}/kg)</span></td><td class="num">${peso(x.ice)}</td></tr></table>
-  <p class="hint" style="margin-top:10px">Shares come from the Common total. To change the number of lightboats, tap the arrival name at the top. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>`
-  :'<p class="hint">Shares are worked out here once Common tubs are counted.</p>'}`;
+  <p class="hint" style="margin-top:10px">Shares come from the Common total. Rates are in Menu &rarr; Settings &rarr; Summary rates.</p>`
+  :'<p class="hint">Shares are worked out here once Common tubs are counted.</p>'}
+  <button class="dng wide" id="sDel" style="margin-top:16px">Delete this arrival</button>`;
 }
+function saveSumArr(){const a=getArr(cur);if(!a||!$('#s_ad'))return;const f=readForm('s_');
+  if(JSON.stringify(f)===JSON.stringify(Object.fromEntries(Object.keys(f).map(k=>[k,a[k]]))))return;
+  Object.assign(a,f);save();setTimeout(()=>{const fid=document.activeElement&&document.activeElement.id,y=scrollY;render();
+  if(fid&&$('#'+fid))$('#'+fid).focus({preventScroll:true});scrollTo(0,y);const m=$('#sumSaved');if(m){m.textContent='Saved';setTimeout(()=>{if(m)m.textContent=''},1500)}},0)}
+$('#sumv').addEventListener('change',e=>{if(e.target.closest('#sumArr'))saveSumArr()});
+$('#sumv').addEventListener('click',e=>{if(e.target.id==='sDel')confirmDelArr()});
 function sumRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Item','Amount','Unit']];
   for(const a of arrs){const x=summary(a.id);if(!x.common&&!x.lb&&!x.kw)continue;const h=[a.date,a.boat,a.catchNo||''];
     [['Lightboats',x.n],['Total kilos (Common)',x.common],['Service',x.service],['After service',x.a1],[x.n+'LB B.LANTSA',x.lantsa],['After '+x.n+'LB B.LANTSA',x.a2],[x.n+'LB',x.lb3],['After '+x.n+'LB',x.a3],['Bit-Bit',x.bit],['Total',x.total],['Lightboat kilos',x.lb],['Kawil kilos',x.kw],['Total kilos (Common, LB, Kawil)',x.common+x.lb+x.kw],['Icebacker',x.ice,'peso']]
