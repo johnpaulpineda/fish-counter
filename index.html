@@ -38,7 +38,10 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
 .gtot{background:var(--bg);border-radius:14px;padding:10px 14px;margin:12px 0 4px;text-align:center}.gtot span{display:block;color:var(--mut);font-size:14px}.gtot b{font-size:30px;font-weight:800}
-.qadd{background:var(--bg);border-radius:14px;padding:12px;margin:0 0 4px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
+.lbcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.lbform{position:sticky;top:8px}
+.lblist .grp:first-child{border-top:0;margin-top:0;padding-top:0}.lblist .grp h3{font-size:16px}.lblist .ent{padding:8px 0}.lblist .ent .w b{font-size:16px}.lblist .ent .w span{font-size:12px}.lblist .ent>b{font-size:16px}.lblist .hint{margin-top:4px!important}
+.qsz{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qadd .qsz button{padding:0 4px}
+.qadd{background:var(--bg);border-radius:14px;padding:10px;margin:0 0 4px}.qadd .f{font-size:14px;margin-top:8px}.qadd select,.qadd input{padding:10px;font-size:17px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--mut);min-height:58px;padding:4px 0;border-radius:12px}
@@ -334,16 +337,16 @@ function renderLB(){
   if(lbF.boat==null)lbF.boat=last.boat||S.lightboats[0]||'';if(lbF.sp==null||!S.species.some(x=>x.id===lbF.sp))lbF.sp=(S.species.some(x=>x.id===last.sp)?last.sp:(S.species[0]||{}).id)||'';if(lbF.size==null)lbF.size=last.size||'';
   const boats=S.lightboats.includes(lbF.boat)||!lbF.boat?S.lightboats:[lbF.boat,...S.lightboats];
   const form=!S.species.length?'<p class="hint">Add a fish species on the Common page first.</p>':`<div class="qadd">
-    <div class="rrow2"><div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}</select>`
+    <div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}</select>`
       :`<input id="qBoat" maxlength="40" placeholder="e.g. RV-2" value="${esc(lbF.boat)}" autocomplete="off">`}</div>
-    <div><label class="f" for="qFish" style="margin-top:0">Fish</label><select id="qFish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===lbF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
-    <div class="seg" id="qSz" style="margin-top:10px">${['',...SIZES].map(z=>`<button type="button" data-qz="${z}" class="${z===lbF.size?'on':''}">${z||'No size'}</button>`).join('')}</div>
-    <div class="wrow" style="margin-top:10px"><input id="qKg" inputmode="decimal" autocomplete="off" placeholder="Kilos" aria-label="Kilos"><button class="pri" id="qAdd" style="padding:0 26px">Add</button></div></div>`;
+    <label class="f" for="qFish">Fish</label><select id="qFish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===lbF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <label class="f">Size</label><div class="seg qsz" id="qSz">${['',...SIZES].map(z=>`<button type="button" data-qz="${z}" class="${z===lbF.size?'on':''}">${z||'None'}</button>`).join('')}</div>
+    <label class="f" for="qKg">Kilos</label><input id="qKg" inputmode="decimal" autocomplete="off" placeholder="0"><button class="pri wide" id="qAdd" style="margin:10px 0 0">Add</button></div>`;
   $('#lbv').innerHTML=`<h2>Lightboat</h2><div class="kv"><span class="hint" style="margin:0">Total for this arrival</span><b class="num">${fmtKg(tot)} kg</b></div>
-    ${form}
+    <div class="lbcols"><div class="lbform">${form}</div><div class="lblist">
     ${es.length?[...groupBy(es,'boat')].map(([b,xs])=>`<div class="grp"><h3><span>${esc(b||'No lightboat')}</span><span class="num">${fmtKg(xs.reduce((m,x)=>m+x.kg,0))} kg</span></h3>
       ${xs.map(x=>`<div class="ent tap" data-lb="${esc(x.id)}"><div class="w"><b>${esc(fishLbl(x))}</b><span class="num">${fmtTime(x.t)}</span></div><b class="num">${fmtKg(x.kg)} kg</b></div>`).join('')}</div>`).join('')
-      :`<p class="hint" style="margin-top:12px">${S.lightboats.length?'No lightboat kilos yet. Pick the lightboat, fish and size, type the kilos and tap Add. Tap a row later to change or delete it.':'Add your lightboats in Menu &rarr; Settings &rarr; Lightboats, or type one above.'}</p>`}`;
+      :`<p class="hint" style="margin-top:12px">${S.lightboats.length?'No kilos yet. Fill in the form and tap Add. Tap a row later to change or delete it.':'Add your lightboats in Menu &rarr; Settings &rarr; Lightboats, or type one in the form.'}</p>`}</div></div>`;
   const k=$('#qKg');if(k)k.onkeydown=e=>{if(e.key==='Enter')quickLB()};
 }
 function quickLB(){const kg=parseFloat(String($('#qKg').value).replace(',','.'));const w=$('#qBoat').value.trim();
