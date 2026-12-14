@@ -666,7 +666,7 @@ function arrForm(a,px=''){
     ${S.vessels.length?'':'<p class="hint" style="margin-top:6px">Add your vessels in Menu &rarr; Vessels.</p>'}
     <div class="row2" style="margin-top:0"><div><label class="f" for="${px}ar1">Primary recorder</label><input id="${px}ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
       <div><label class="f" for="${px}ar2">Secondary recorder</label><input id="${px}ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
-    <label class="f" for="${px}apy">Payao no(s).</label><textarea id="${px}apy" maxlength="300" placeholder="e.g. Private Mac-Mac 140 miles #505, 501">${esc(a?a.payao||'':'')}</textarea>
+    <label class="f" for="${px}apy">Payao no(s).</label><textarea id="${px}apy" maxlength="300">${esc(a?a.payao||'':'')}</textarea>
     <label class="f" for="${px}an">Notes (optional)</label><input id="${px}an" maxlength="120" autocomplete="off" value="${esc(a?a.notes||'':'')}" placeholder="e.g. buyer, port">`;
 }
 function readForm(px=''){return {date:$('#'+px+'ad').value||dayKey(new Date()),boat:$('#'+px+'ab').value.trim(),notes:$('#'+px+'an').value.trim(),
