@@ -42,7 +42,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 @media(min-width:700px){body .toast{right:auto;left:16px;width:min(460px,calc(100% - 32px))}.lbcols{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}.lbform{position:sticky;top:8px;order:2}.lblist{order:1}}
 .lblist .grp:first-child{border-top:0;margin-top:0;padding-top:0}.lblist .grp h3{font-size:16px}.lblist .ent{padding:8px 0}.lblist .ent .w b{font-size:16px}.lblist .ent .w span{font-size:12px}.lblist .ent>b{font-size:16px}.lblist .hint{margin-top:4px!important}
 .lbg{border-top:0;padding-top:0;margin-top:14px}.lblist .lbg h3.lbh{background:var(--sea);color:#fff;border-radius:12px;padding:10px 12px;font-size:19px;font-weight:800;letter-spacing:.02em;align-items:center}.lbh span:first-child{display:flex;align-items:center;gap:8px}.lbh svg{width:22px;height:22px;flex:none}.lbg .ent{padding-left:12px;border-left:3px solid var(--line);margin-left:6px}.lbg .ent .w b{font-weight:600}
-.lbh{cursor:pointer}.ent.oed{outline:3px solid var(--tub);outline-offset:-3px;border-radius:10px}.lblist .lbg h3.lbh.sel{background:var(--tub);color:#2a1300}.lbfs{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.lbh{cursor:pointer}.orsel{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;background:var(--card);border-radius:12px;padding:8px 10px}.orsel b{display:block;font-size:20px;font-weight:800;overflow-wrap:anywhere}.orlinks{display:flex;gap:18px;margin-top:2px}.ent.oed{outline:3px solid var(--tub);outline-offset:-3px;border-radius:10px}.lblist .lbg h3.lbh.sel{background:var(--tub);color:#2a1300}.lbfs{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .ent .w .kpr,.ent .w .kpr span{display:inline;font-size:14px;color:var(--mut);margin-left:6px}
 .wts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}.wts i{white-space:nowrap;font-style:normal;color:var(--mut);font-weight:700}.ent .w .wts{display:flex}.wt{min-height:34px;min-width:0;padding:0 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--ink)}
 .linkb{background:none;min-height:36px;padding:0;color:var(--sea2);font-size:14px;font-weight:600;text-decoration:underline}.seg.qsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.qadd .qsz button{padding:0 4px}
@@ -446,22 +446,24 @@ function outTot(arr){const t={kg:0,amt:0,gKg:0,gAmt:0,rKg:0,rAmt:0,miss:0};
   return t}
 const oF={no:null,buyer:'',sp:null,size:'',grade:'G',w:'',price:'',edit:null,typed:false};
 const oLastPrice=()=>{let p=null;for(const x of [...S.out].sort((a,b)=>b.t-a.t))for(const l of [...x.lines].reverse())if(!p&&l.sp===oF.sp&&(l.size||'')===oF.size&&l.grade===oF.grade&&l.price>0)p=l.price;return p||''};
-const oRcpt=()=>{const no=String(oF.no||'').trim();if(oF.rid){const r=S.out.find(x=>x.id===oF.rid&&x.arr===cur);if(r&&(r.no||'')===no)return r}return no?S.out.find(r=>r.arr===cur&&r.no===no):null};
+const oRcpt=()=>{const no=String(oF.no||'').trim();if(oF.rid){const r=S.out.find(x=>x.id===oF.rid&&x.arr===cur);if(r&&(oF.editR||(r.no||'')===no))return r}return no?S.out.find(r=>r.arr===cur&&r.no===no):null};
 function oCalc(){const el=$('#oAm');if(!el)return;const w=parseW(String(oF.w).replace(/\+\s*$/,'')),p=parseFloat(String(oF.price).replace(',','.'));
   el.innerHTML=w?`<b class="num">${fmtKg(w.reduce((m,x)=>m+x,0))} kg</b>${p>0?` &times; ${peso(p)} = <b class="num">${peso(w.reduce((m,x)=>m+x,0)*p)}</b>`:''}`:''}
-function oInfo(){const el=$('#oRi');if(!el)return;const r=oRcpt();el.innerHTML=r?`Adding to receipt #${esc(r.no)} &middot; ${esc(r.buyer)} <button type="button" class="linkb" id="oDelR">Delete receipt</button>`:(String(oF.no||'').trim()?'This starts a new receipt.':'')}
+function oInfo(){const el=$('#oRi');if(!el)return;const r=oRcpt();el.innerHTML=r?`Adding to receipt #${esc(r.no)} &middot; ${esc(r.buyer)}`:(String(oF.no||'').trim()?'This starts a new receipt.':'')}
 function renderOut(){
   const rs=S.out.filter(r=>r.arr===cur).sort((a,b)=>b.t-a.t),t=outTot(cur);
   if(oF.arr!==cur){oF.arr=cur;oF.no=null;oF.edit=null;oF.buyer='';oF.w='';oF.typed=false}
   if(oF.no==null)oF.no=nextRcpt();
   if(oF.sp==null||(oF.sp!==''&&!S.species.some(x=>x.id===oF.sp)))oF.sp=(S.species[0]||{}).id||'';
   if(!oF.typed&&!oF.edit)oF.price=oLastPrice();
-  const buyers=[...new Set(S.out.map(r=>r.buyer).filter(Boolean))],ed=!!oF.edit;
+  const buyers=[...new Set(S.out.map(r=>r.buyer).filter(Boolean))],ed=!!oF.edit,selR=oF.rid?oRcpt():null;if(oF.editR&&!selR)oF.editR=false;
   const form=`<div class="qadd">
-    <div class="rrow"><div><label class="f" for="oNo" style="margin-top:0">Receipt no.</label><input id="oNo" inputmode="numeric" maxlength="12" autocomplete="off" value="${esc(oF.no)}"${ed?' disabled':''}></div>
+    ${selR&&!oF.editR?`<div class="orsel"><div><span class="hint" style="margin:0">Receipt no.</span><b class="num">${esc(selR.no||'-')}</b></div><div><span class="hint" style="margin:0">Buyer</span><b>${esc(selR.buyer||'No name')}</b></div></div>
+    <div class="orlinks"><button type="button" class="linkb" id="oEdR">Edit</button><button type="button" class="linkb" id="oDelR">Delete receipt</button></div>
+    ${ed?'':'<button type="button" class="sec wide" id="oNew" style="margin:6px 0 0">+ New receipt</button>'}`:`    <div class="rrow"><div><label class="f" for="oNo" style="margin-top:0">Receipt no.</label><input id="oNo" inputmode="numeric" maxlength="12" autocomplete="off" value="${esc(oF.no)}"></div>
     <div><label class="f" for="oBy" style="margin-top:0">Buyer</label><input id="oBy" list="oByL" maxlength="40" autocomplete="off" value="${esc(oF.buyer)}" placeholder="Name"><datalist id="oByL">${buyers.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div></div>
-    <p class="hint" id="oRi" style="margin:4px 0 0"></p>
-    ${ed?'':'<button type="button" class="sec wide" id="oNew" style="margin:6px 0 0">+ New receipt</button>'}
+    ${oF.editR?'<div class="orlinks"><button type="button" class="linkb" id="oEdD">Done</button></div>':'<p class="hint" id="oRi" style="margin:4px 0 0"></p>'}
+    ${ed?'':'<button type="button" class="sec wide" id="oNew" style="margin:6px 0 0">+ New receipt</button>'}`}
     <label class="f">Grade</label><div class="seg qsz" id="oGr">${GRADES.map(([k,l])=>`<button type="button" data-g="${k}" class="${k===oF.grade?'on':''}">${l}</button>`).join('')}</div>
     <label class="f" for="oFi">Fish</label><select id="oFi">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===oF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}<option value=""${oF.sp===''?' selected':''}>Mixed</option></select>
     <label class="f">Size</label><div class="seg qsz" id="oSz">${['',...SIZES].map(z=>`<button type="button" data-z="${z}" class="${z===oF.size?'on':''}">${z||'None'}</button>`).join('')}</div>
@@ -482,9 +484,9 @@ function renderOut(){
 function oSaveLine(){const w=parseW(String($('#oW').value).replace(/\+\s*$/,''));if(!w){toast('Enter the kilos');$('#oW').focus();return}
   const pr=parseFloat(String($('#oPr').value).replace(',','.'));const rec={sp:$('#oFi').value,size:oF.size,grade:oF.grade,w,price:pr>0?pr:0};
   if(oF.edit){const r=S.out.find(x=>x.lines.some(l=>l.id===oF.edit));const l=r&&r.lines.find(x=>x.id===oF.edit);if(!l)return;
-    const old={...l},ob=r.buyer;Object.assign(l,rec);const by=$('#oBy').value.trim();if(by)r.buyer=by;oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Saved',()=>{Object.assign(l,old);r.buyer=ob});return}
-  const no=$('#oNo').value.trim(),by=$('#oBy').value.trim();oF.no=no;let r=oRcpt();
-  if(!r&&!no){toast('Enter the receipt no.');$('#oNo').focus();return}if(!by){toast('Enter the buyer');$('#oBy').focus();return}if(!r){r={id:uid(),arr:cur,t:Date.now(),no,buyer:by,lines:[]};S.out.push(r)}oF.rid=r.id;
+    const old={...l},ob=r.buyer;Object.assign(l,rec);oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Saved',()=>{Object.assign(l,old);r.buyer=ob});return}
+  if($('#oNo')){oF.no=$('#oNo').value.trim();oF.buyer=$('#oBy').value.trim()}const no=String(oF.no||'').trim(),by=String(oF.buyer||'').trim();let r=oRcpt();
+  if(!r&&!no){toast('Enter the receipt no.');$('#oNo').focus();return}if(!by){toast('Enter the buyer');$('#oBy').focus();return}if(!r){r={id:uid(),arr:cur,t:Date.now(),no,buyer:by,lines:[]};S.out.push(r)}oF.rid=r.id;oF.editR=false;
   const l={id:uid(),t:Date.now(),...rec};r.lines.push(l);oF.w='';oF.typed=false;oF.buyer=r.buyer;save();render();buzz();
   toast(`+${fmtKg(lineKg(l))} kg ${lineLbl(l)} · #${r.no}`,()=>{const i=r.lines.indexOf(l);if(i>=0)r.lines.splice(i,1);if(!r.lines.length){const j=S.out.indexOf(r);if(j>=0)S.out.splice(j,1)}});
   const k=$('#oW');if(k)k.focus({preventScroll:true})}
@@ -493,7 +495,7 @@ $('#outv').addEventListener('input',e=>{const id=e.target.id;
 $('#outv').addEventListener('change',e=>{const id=e.target.id;
   if(id==='oFi'){oF.sp=e.target.value;if(!oF.typed&&!oF.edit){oF.price=oLastPrice();$('#oPr').value=oF.price;oCalc()}}
   else if(id==='oNo'){const no=e.target.value.trim(),sel=oF.rid&&S.out.find(x=>x.id===oF.rid&&x.arr===cur);
-    if(sel&&!sel.no&&no&&!S.out.some(x=>x.arr===cur&&x.no===no)){sel.no=no;save();toast('Receipt no. '+no+' saved',()=>{sel.no=''})}
+    if(sel&&(oF.editR||!sel.no)&&no&&no!==sel.no){if(S.out.some(x=>x!==sel&&x.arr===cur&&x.no===no)){toast('Receipt '+no+' is already used');oF.no=sel.no||'';render();return}const on=sel.no;sel.no=no;save();toast('Receipt no. '+no+' saved',()=>{sel.no=on})}
     const r=oRcpt();if(r){oF.buyer=r.buyer;$('#oBy').value=r.buyer}render()}
   else if(id==='oBy'&&!oF.edit){const r=oRcpt();const by=e.target.value.trim();if(r&&by&&by!==r.buyer){const ob=r.buyer;r.buyer=by;save();render();toast('Buyer changed',()=>{r.buyer=ob})}}});
 $('#outv').addEventListener('keydown',e=>{if(e.key==='Enter'&&['oW','oPr'].includes(e.target.id)){e.preventDefault();oSaveLine()}});
@@ -504,11 +506,13 @@ $('#outv').addEventListener('click',e=>{const id=e.target.id,z=e.target.closest(
     if(oF.grade!=='G'){oF.size='';for(const b of $('#oSz').children)b.classList.toggle('on',b.dataset.z==='')}if(oF.grade==='DUROG'){oF.sp='';$('#oFi').value=''}refreshPrice();return}
   if(id==='oPlus'){const v=$('#oW').value.trim();if(v&&!/\+$/.test(v))$('#oW').value=v+' + ';oF.w=$('#oW').value;$('#oW').focus();return}
   if(id==='lOk')return oSaveLine();
-  if(id==='oNew'){oF.rid=null;oF.no=nextRcpt();oF.buyer='';oF.w='';render();const b=$('#oBy');if(b){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});b.focus({preventScroll:innerWidth<700})}return}
+  if(id==='oNew'){oF.rid=null;oF.editR=false;oF.no=nextRcpt();oF.buyer='';oF.w='';render();const b=$('#oBy');if(b){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});b.focus({preventScroll:innerWidth<700})}return}
   if(id==='oCan'){oF.edit=null;oF.w='';oF.typed=false;render();return}
   if(id==='lDel'){const r=S.out.find(x=>x.lines.some(l=>l.id===oF.edit));if(!r)return;const l=r.lines.find(x=>x.id===oF.edit),i=r.lines.indexOf(l);r.lines.splice(i,1);oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Deleted '+lineLbl(l),()=>{r.lines.splice(i,0,l)});return}
-  if(id==='oDelR'){const r=oRcpt();if(!r)return;const i=S.out.indexOf(r);S.out.splice(i,1);oF.no=nextRcpt();oF.buyer='';save();render();toast('Receipt #'+r.no+' deleted',()=>{S.out.splice(i,0,r);oF.no=r.no;oF.buyer=r.buyer});return}
-  const h=e.target.closest('[data-orc]');if(h){const r=S.out.find(x=>x.id===h.dataset.orc);if(!r)return;oF.edit=null;oF.rid=r.id;oF.no=r.no||'';oF.buyer=r.buyer;oF.w='';oF.typed=false;render();
+  if(id==='oEdR'){oF.editR=true;render();const b=$('#oBy');if(b)b.focus();return}
+  if(id==='oEdD'){oF.editR=false;render();return}
+  if(id==='oDelR'){const r=oRcpt();if(!r)return;const i=S.out.indexOf(r);S.out.splice(i,1);oF.rid=null;oF.editR=false;oF.no=nextRcpt();oF.buyer='';save();render();toast('Receipt #'+r.no+' deleted',()=>{S.out.splice(i,0,r);oF.no=r.no;oF.buyer=r.buyer});return}
+  const h=e.target.closest('[data-orc]');if(h){const r=S.out.find(x=>x.id===h.dataset.orc);if(!r)return;oF.edit=null;oF.editR=false;oF.rid=r.id;oF.no=r.no||'';oF.buyer=r.buyer;oF.w='';oF.typed=false;render();
     const k=$('#oW');if(k){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});k.focus({preventScroll:innerWidth<700})}toast('Adding to #'+r.no+' '+r.buyer);return}
   const ln=e.target.closest('[data-oln]');if(ln){const [rid,lid]=ln.dataset.oln.split('|');const r=S.out.find(x=>x.id===rid),l=r&&r.lines.find(x=>x.id===lid);if(!l)return;
     Object.assign(oF,{edit:l.id,rid:r.id,no:r.no||'',buyer:r.buyer,sp:l.sp,size:l.size||'',grade:l.grade,w:l.w.join(' + '),price:l.price>0?String(l.price):'',typed:true});render();
