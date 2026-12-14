@@ -454,59 +454,51 @@ function outRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Receipt
     const t=outTot(a.id);rows.push([...h,'','','GOOD TOTAL','','','',r2(t.gKg),'',+t.gAmt.toFixed(2)]);rows.push([...h,'','','REJECT TOTAL','','','',r2(t.rKg),'',+t.rAmt.toFixed(2)]);rows.push([...h,'','','TOTAL','','','',r2(t.kg),'',+t.amt.toFixed(2)])}
   return rows}
 
-/* ---------- Time record (crew hours and pay) ---------- */
+/* ---------- Time record (boat trip: departure to arrival) ----------
+   Regular 8am-12nn and 1pm-5pm, overtime 5pm-10pm, night diff 10pm-6am; 6am-8am and the noon break are not counted. */
 const TT=[['REG','Regular'],['OT','Overtime'],['ND','Night diff']];
-const hm=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
-const tHrs=x=>{let d=hm(x.out)-hm(x.in);if(d<=0)d+=1440;return Math.max(0,d/60-(x.brk||0))};
 const fmtHM=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h%12)||12)+':'+pad2(m)+(h<12?' AM':' PM')};
 const shortDay=k=>k?parseDay(k).toLocaleDateString('en-PH',{month:'short',day:'numeric'}):'';
 const hrRate=type=>S.rates.dayRate/S.rates.dayHrs*(type==='OT'?S.rates.ot/100:type==='ND'?S.rates.nd/100:1);
 const fmtH=h=>fmtKg(h)+' h';
-function timeTot(list){const t={REG:0,OT:0,ND:0,pREG:0,pOT:0,pND:0,pay:0};for(const x of list){const h=tHrs(x),p=h*hrRate(x.type);t[x.type]+=h;t['p'+x.type]+=p;t.pay+=p}return t}
-const trList=arr=>S.tr.filter(x=>x.arr===arr).sort((p,q)=>(p.date+p.in)<(q.date+q.in)?-1:(p.date+p.in)>(q.date+q.in)?1:p.t-q.t);
-function renderTime(){const a=getArr(cur),tr=a.trip||{},es=trList(cur),t=timeTot(es);
+const minType=m=>(m>=480&&m<720)||(m>=780&&m<1020)?'REG':m>=1020&&m<1320?'OT':(m>=1320||m<360)?'ND':'';
+function tripCalc(tr){if(!tr||!tr.depD||!tr.depT||!tr.arrD||!tr.arrT)return null;
+  const st=new Date(tr.depD+'T'+tr.depT),en=new Date(tr.arrD+'T'+tr.arrT);if(!(en>st))return {bad:true};
+  const r={REG:0,OT:0,ND:0,days:new Map(),len:(en-st)/3600000};
+  for(let t=new Date(st);t<en;t=new Date(t.getTime()+60000)){const ty=minType(t.getHours()*60+t.getMinutes());if(!ty)continue;
+    const k=dayKey(t);if(!r.days.has(k))r.days.set(k,{REG:0,OT:0,ND:0});r.days.get(k)[ty]+=1/60;r[ty]+=1/60}
+  for(const k of ['REG','OT','ND']){r['p'+k]=r[k]*hrRate(k)}r.pay=r.pREG+r.pOT+r.pND;r.regDays=r.REG/S.rates.dayHrs;return r}
+function renderTime(){const a=getArr(cur),tr=a.trip||{},c=tripCalc(tr);
   const when=(d,tm)=>d||tm?esc((d?shortDay(d):'')+(tm?' '+fmtHM(tm):'')):'<span class="miss">not set</span>';
   $('#trv').innerHTML=`<h2>Time record</h2>
     <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span>${tr.sleep?`<span>Hours of sleep <b class="num">${esc(tr.sleep)}</b></span>`:''}<small>Tap to change</small></button>
-    ${es.length?`<table class="sumt" style="margin:4px 0 12px">${TT.map(([k,l])=>t[k]?`<tr><td>${l}</td><td class="num" style="text-align:right">${fmtH(t[k])}</td><td class="num">${peso(t['p'+k])}</td></tr>`:'').join('')}
-      <tr class="big"><td>Total pay</td><td></td><td class="num">${peso(t.pay)}</td></tr></table>`:''}
-    <button class="pri wide" id="trAdd" style="margin:0">+ Add time</button>
-    ${es.length?`<div class="grp">${es.map(x=>`<div class="ent tap" data-tr="${esc(x.id)}"><div class="w"><b>${esc(shortDay(x.date))} &middot; ${x.type}</b><span class="num">${fmtHM(x.in)} &ndash; ${fmtHM(x.out)}${x.brk?` &middot; ${fmtKg(x.brk)} h break`:''}</span></div><b class="num">${fmtH(tHrs(x))}</b></div>`).join('')}</div>`
-      :`<p class="hint" style="margin-top:12px">Add a row for each work period: Regular, Overtime or Night diff. Pay uses &#8369;${fmtKg(S.rates.dayRate)} a day for ${fmtKg(S.rates.dayHrs)} hours (Menu &rarr; Settings &rarr; Summary rates).</p>`}`;
+    ${!c?'<p class="hint">Enter the departure and arrival date and time. The app works out regular days, overtime and night diff.</p>'
+     :c.bad?'<p class="hint miss">Arrival must be after departure.</p>'
+     :`<p class="det" style="margin:0">Trip length <b class="num">${fmtKg(Math.floor(c.len/24))} day${Math.floor(c.len/24)===1?'':'s'} ${fmtKg(Math.round(c.len%24*100)/100)} h</b></p>
+      <table class="sumt" style="margin:4px 0 6px"><tr><td>Regular <span class="num" style="color:var(--mut);font-size:14px">(${fmtKg(Math.round(c.regDays*100)/100)} day${c.regDays===1?'':'s'})</span></td><td class="num" style="text-align:right">${fmtH(c.REG)}</td><td class="num">${peso(c.pREG)}</td></tr>
+      <tr><td>Overtime</td><td class="num" style="text-align:right">${fmtH(c.OT)}</td><td class="num">${peso(c.pOT)}</td></tr>
+      <tr><td>Night diff</td><td class="num" style="text-align:right">${fmtH(c.ND)}</td><td class="num">${peso(c.pND)}</td></tr>
+      <tr class="big"><td>Total pay</td><td></td><td class="num">${peso(c.pay)}</td></tr></table>
+      <p class="hint" style="margin:0 0 4px">Regular 8 AM to 5 PM less the 12 to 1 break, overtime 5 PM to 10 PM, night diff 10 PM to 6 AM. 6 AM to 8 AM is not counted. Rates: Menu &rarr; Settings &rarr; Summary rates.</p>
+      <div class="grp"><h3><span>Each day</span><span class="num" style="font-size:14px;color:var(--mut)">Reg &middot; OT &middot; ND</span></h3>
+      ${[...c.days].map(([k,d])=>`<div class="ent"><div class="w"><b>${esc(shortDay(k))}</b></div><span class="num">${fmtH(d.REG)} &middot; ${fmtH(d.OT)} &middot; ${fmtH(d.ND)}</span></div>`).join('')}</div>`}`;
 }
-$('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))return openTrip();if(e.target.id==='trAdd')return openTime();const r=e.target.closest('[data-tr]');if(r)openTime(r.dataset.tr)});
+$('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))openTrip()});
 function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
   openSheet(`<h2>Trip times</h2>
     <div class="rrow2"><div><label class="f" for="tdD">Departure date</label><input id="tdD" type="date" value="${esc(tr.depD||'')}"></div><div><label class="f" for="tdT">Time</label><input id="tdT" type="time" value="${esc(tr.depT||'')}"></div></div>
     <div class="rrow2"><div><label class="f" for="taD">Arrival date</label><input id="taD" type="date" value="${esc(tr.arrD||a.date)}"></div><div><label class="f" for="taT">Time</label><input id="taT" type="time" value="${esc(tr.arrT||'')}"></div></div>
     <label class="f" for="tsl">Hours of sleep</label><input id="tsl" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(tr.sleep||'')}" placeholder="Optional">
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tpOk">Save</button></div>`);
-  $('#tpOk').onclick=()=>{const old=a.trip;a.trip={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value,sleep:$('#tsl').value.trim()};save();render();closeSheet();toast('Trip times saved',()=>{a.trip=old})}}
-function openTime(id){const ed=id?S.tr.find(x=>x.id===id):null;const a=getArr(cur);const last=trList(cur).slice(-1)[0]||{};
-  let type=ed?ed.type:'REG';
-  openSheet(`<h2>${ed?'Edit time':'Add time'}</h2>
-    <label class="f">Type</label><div class="seg" id="tTy">${TT.map(([k,l])=>`<button type="button" data-t="${k}" class="${k===type?'on':''}">${l}</button>`).join('')}</div>
-    <div class="rrow2"><div><label class="f" for="tDt">Date</label><input id="tDt" type="date" value="${esc(ed?ed.date:(last.date||(a.trip&&a.trip.depD)||a.date))}"></div>
-    <div><label class="f" for="tBr">Break (hours)</label><input id="tBr" inputmode="decimal" autocomplete="off" value="${ed?(ed.brk||0):1}"></div></div>
-    <div class="rrow2"><div><label class="f" for="tIn">Time in</label><input id="tIn" type="time" value="${esc(ed?ed.in:'')}"></div><div><label class="f" for="tOut">Time out</label><input id="tOut" type="time" value="${esc(ed?ed.out:'')}"></div></div>
-        <p class="det" id="tHr" style="margin-top:10px"></p>
-    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tOk">${ed?'Save':'Add'}</button></div>
-    ${ed?'<button class="dng wide" id="tDel">Delete</button>':''}`);
-  const rec=()=>({type,date:$('#tDt').value,in:$('#tIn').value,out:$('#tOut').value,brk:Math.max(0,parseFloat(String($('#tBr').value).replace(',','.'))||0)});
-  const calc=()=>{const x=rec();$('#tHr').innerHTML=x.in&&x.out?`<b class="num">${fmtH(tHrs(x))}</b> &times; ${peso(hrRate(type))}/h = <b class="num">${peso(tHrs(x)*hrRate(type))}</b>${hm(x.out)<=hm(x.in)?' &middot; ends next day':''}`:''};
-  for(const i of ['tIn','tOut','tBr'])$('#'+i).addEventListener('input',calc);$('#tBr').addEventListener('input',()=>{$('#tBr').dataset.typed='1'});calc();
-  $('#sheet').onclick=e=>{const b=e.target.closest('[data-t]');
-    if(b){type=b.dataset.t;for(const c of $('#tTy').children)c.classList.toggle('on',c.dataset.t===type);if(!$('#tBr').dataset.typed&&!ed)$('#tBr').value=type==='REG'?1:0;calc();return}
-    if(e.target.id==='tDel'){const i=S.tr.indexOf(ed);S.tr.splice(i,1);save();render();closeSheet();toast('Time deleted',()=>{S.tr.splice(i,0,ed)});return}
-    if(e.target.id!=='tOk')return;const x=rec();if(!x.date){toast('Pick the date');return}if(!x.in||!x.out){toast('Enter time in and time out');return}
-    if(ed){const old={...ed};Object.assign(ed,x);save();render();closeSheet();toast('Saved',()=>Object.assign(ed,old));return}
-    const n={id:uid(),arr:cur,t:Date.now(),...x};S.tr.push(n);save();render();closeSheet();buzz();toast(`+${fmtH(tHrs(n))} ${n.type}`,()=>{const i=S.tr.indexOf(n);if(i>=0)S.tr.splice(i,1)})};
-}
-function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Date','Type','Time in','Time out','Break hrs','Hours','Rate per hour','Pay']];
-  for(const a of arrs){const tr=a.trip||{},es=trList(a.id);if(!es.length&&!tr.depD&&!tr.arrT)continue;
+  $('#tpOk').onclick=()=>{const n={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value,sleep:$('#tsl').value.trim()};
+    const c=tripCalc(n);if(c&&c.bad){toast('Arrival must be after departure');return}
+    const old=a.trip;a.trip=n;save();render();closeSheet();toast('Trip times saved',()=>{a.trip=old})}}
+function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Date','Regular hrs','Overtime hrs','Night diff hrs','Regular pay','Overtime pay','Night diff pay','Total pay']];
+  for(const a of arrs){const tr=a.trip||{},c=tripCalc(tr);if(!tr.depD&&!tr.arrT)continue;
     const h=[a.date,a.boat,a.catchNo||'',[tr.depD,tr.depT].filter(Boolean).join(' '),[tr.arrD,tr.arrT].filter(Boolean).join(' '),tr.sleep||''];
-    for(const x of es)rows.push([...h,x.date,x.type,x.in,x.out,x.brk||0,r2(tHrs(x)),r2(hrRate(x.type)),+(tHrs(x)*hrRate(x.type)).toFixed(2)]);
-    const t=timeTot(es);if(es.length)rows.push([...h,'','TOTAL','','','',r2(t.REG+t.OT+t.ND),'',+t.pay.toFixed(2)]);else rows.push(h)}
+    if(!c||c.bad){rows.push(h);continue}
+    for(const [k,d] of c.days)rows.push([...h,k,r2(d.REG),r2(d.OT),r2(d.ND),+(d.REG*hrRate('REG')).toFixed(2),+(d.OT*hrRate('OT')).toFixed(2),+(d.ND*hrRate('ND')).toFixed(2),+(d.REG*hrRate('REG')+d.OT*hrRate('OT')+d.ND*hrRate('ND')).toFixed(2)]);
+    rows.push([...h,'TOTAL ('+r2(c.regDays)+' regular days)',r2(c.REG),r2(c.OT),r2(c.ND),+c.pREG.toFixed(2),+c.pOT.toFixed(2),+c.pND.toFixed(2),+c.pay.toFixed(2)])}
   return rows}
 
 function renderLog(){
@@ -847,9 +839,9 @@ function arrFiles(a){const tag=fileTag(a)+(a.catchNo?'-catch'+a.catchNo:'');retu
   ...(S.lb.some(x=>x.arr===a.id)?[[`lightboat-${tag}.csv`,toCsv(withCo(lbRows([a])))]]:[]),
   ...(S.kw.some(x=>x.arr===a.id)?[[`kawil-${tag}.csv`,toCsv(withCo(kwRows([a])))]]:[]),
   ...(S.out.some(x=>x.arr===a.id)?[[`out-isda-${tag}.csv`,toCsv(withCo(outRows([a])))]]:[]),
-  ...(S.tr.some(x=>x.arr===a.id)||a.trip?[[`time-record-${tag}.csv`,toCsv(withCo(trRows([a])))]]:[])]}
+  ...(a.trip&&(a.trip.depD||a.trip.arrT)?[[`time-record-${tag}.csv`,toCsv(withCo(trRows([a])))]]:[])]}
 const arrHash=a=>hashStr(arrFiles(a).map(f=>f[1]).join('\n'));
-const hasData=a=>S.entries.some(e=>e.arr===a.id)||present(a)>0||S.lb.some(x=>x.arr===a.id)||S.kw.some(x=>x.arr===a.id)||S.out.some(x=>x.arr===a.id)||S.tr.some(x=>x.arr===a.id);
+const hasData=a=>S.entries.some(e=>e.arr===a.id)||present(a)>0||S.lb.some(x=>x.arr===a.id)||S.kw.some(x=>x.arr===a.id)||S.out.some(x=>x.arr===a.id)||!!(a.trip&&(a.trip.depD||a.trip.arrT));
 const spPending=a=>hasData(a)&&a.spHash!==arrHash(a);
 const spPendingList=()=>S.arrivals.filter(spPending);
 function spStatus(){if(!spOn())return 'not set up';const n=spPendingList().length;
