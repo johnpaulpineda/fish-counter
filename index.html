@@ -272,6 +272,22 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 
 .hco{margin:0 2px 8px;font-size:14px;font-weight:700;letter-spacing:.01em;color:#fff;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:1100px){.hco{max-width:1212px;margin-inline:auto;margin-bottom:8px}}
+
+/* printable receipt */
+.prt{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 24px}
+body.printing{overflow:hidden}
+.pbar{display:flex;gap:8px;max-width:480px;margin:0 auto 12px}.pbar button{flex:1}
+.paper{max-width:480px;margin:0 auto;background:#fff;color:#111;border-radius:14px;padding:22px 20px;box-shadow:var(--sh);font-size:14px;line-height:1.4}
+.phd{text-align:center;margin-bottom:12px}.phd b{display:block;font-size:17px}.phd span{display:block;font-size:13px;color:#444}.phd h3{margin:10px 0 0;font-size:15px;letter-spacing:.04em;font-weight:800}
+.paper table{width:100%;border-collapse:collapse;margin:0;font-size:14px}.paper td,.paper th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;color:#111}
+.pinfo td:first-child{color:#555;width:7.5em}.pinfo td{border-bottom:0;padding:3px 4px}
+.plines{margin-top:12px!important}.plines th{font-size:12px;color:#555;font-weight:700;border-bottom:1.5px solid #111}
+.plines td:not(:first-child),.plines th:not(:first-child){text-align:right;white-space:nowrap}
+.plines td small{display:block;color:#666;font-size:11px}
+.plines tfoot td{font-weight:800;border-top:1.5px solid #111;border-bottom:0;font-size:15px}
+.pnote{color:#a33;font-size:12px;margin:8px 0 0}
+.psig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:40px;font-size:12px;color:#444;text-align:center}.psig i{display:block;border-top:1px solid #111;margin-bottom:4px}
+@media print{body{background:#fff;padding:0}body>*:not(#prt){display:none!important}#prt{position:static;padding:0;background:#fff;overflow:visible}.pbar{display:none!important}.paper{box-shadow:none;max-width:none;border-radius:0;padding:0}}
 </style>
 </head>
 <body>
@@ -310,6 +326,7 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="prt" id="prt" role="dialog" aria-modal="true" aria-label="Receipt" hidden></div>
 
 <script>
 {
@@ -576,6 +593,7 @@ function renderOut(){
   const form=`<div class="qadd">
     ${selR&&!oF.editR?`<div class="orsel"><div><span class="hint" style="margin:0">Receipt no.</span><b class="num">${esc(selR.no||'-')}</b></div><div><span class="hint" style="margin:0">Buyer</span><b>${esc(selR.buyer||'No name')}</b></div></div>
     <div class="orlinks"><button type="button" class="linkb" id="oEdR">Edit</button><button type="button" class="linkb" id="oDelR">Delete receipt</button></div>
+    <button type="button" class="pri wide" id="oPrt" style="margin:6px 0 0"${selR.lines.length?'':' disabled'}>Issue receipt</button>
     ${ed?'':'<button type="button" class="sec wide" id="oNew" style="margin:6px 0 0">+ New receipt</button>'}`:`    <div class="rrow"><div><label class="f" for="oNo" style="margin-top:0">Receipt no.</label><input id="oNo" inputmode="numeric" maxlength="12" autocomplete="off" value="${esc(oF.no)}"></div>
     <div><label class="f" for="oBy" style="margin-top:0">Buyer</label><input id="oBy" list="oByL" maxlength="40" autocomplete="off" value="${esc(oF.buyer)}" placeholder="Name"><datalist id="oByL">${buyers.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div></div>
     ${oF.editR?'<div class="orlinks"><button type="button" class="linkb" id="oEdD">Done</button></div>':'<p class="hint" id="oRi" style="margin:4px 0 0"></p>'}
@@ -625,6 +643,7 @@ $('#outv').addEventListener('click',e=>{const id=e.target.id,z=e.target.closest(
   if(id==='oNew'){oF.rid=null;oF.editR=false;oF.no=nextRcpt();oF.buyer='';oF.w='';render();const b=$('#oBy');if(b){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});b.focus({preventScroll:innerWidth<700})}return}
   if(id==='oCan'){oF.edit=null;oF.w='';oF.typed=false;render();return}
   if(id==='lDel'){const r=S.out.find(x=>x.lines.some(l=>l.id===oF.edit));if(!r)return;const l=r.lines.find(x=>x.id===oF.edit),i=r.lines.indexOf(l);r.lines.splice(i,1);oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Deleted '+lineLbl(l),()=>{r.lines.splice(i,0,l)});return}
+  if(id==='oPrt'){showRcpt(oRcpt());return}
   if(id==='oEdR'){oF.editR=true;render();const b=$('#oBy');if(b)b.focus();return}
   if(id==='oEdD'){oF.editR=false;render();return}
   if(id==='oDelR'){const r=oRcpt();if(!r)return;const i=S.out.indexOf(r);S.out.splice(i,1);oF.rid=null;oF.editR=false;oF.no=nextRcpt();oF.buyer='';save();render();toast('Receipt #'+r.no+' deleted',()=>{S.out.splice(i,0,r);oF.no=r.no;oF.buyer=r.buyer});return}
@@ -634,6 +653,26 @@ $('#outv').addEventListener('click',e=>{const id=e.target.id,z=e.target.closest(
     Object.assign(oF,{edit:l.id,rid:r.id,no:r.no||'',buyer:r.buyer,sp:l.sp,size:l.size||'',grade:l.grade,w:l.w.join(' + '),price:l.price>0?String(l.price):'',typed:true});render();
     const k=$('#oW');if(k){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});k.focus({preventScroll:innerWidth<700})}return}});
 const nextRcpt=()=>{const last=[...S.out].sort((a,b)=>b.t-a.t).find(r=>/^\d+$/.test(r.no));return last?String(+last.no+1):'1'};
+
+/* ---------- Issue receipt (printable) ---------- */
+const peso2=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function showRcpt(r){if(!r)return;const a=getArr(r.arr)||{},co=S.company||{},kg=r.lines.reduce((m,l)=>m+lineKg(l),0),amt=rcptAmt(r);
+  const d=new Date(r.t).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
+  $('#prt').innerHTML=`<div class="pbar"><button class="sec" id="pClose">Close</button><button class="pri" id="pPrint">Print / Save PDF</button></div>
+  <div class="paper">
+    <div class="phd"><b>${esc(co.name||'')}</b>${co.address?`<span>${esc(co.address)}</span>`:''}<h3>Sales receipt</h3></div>
+    <table class="pinfo"><tr><td>Receipt no.</td><td><b>${esc(r.no||'')}</b></td></tr><tr><td>Date</td><td>${esc(d)}</td></tr><tr><td>Buyer</td><td><b>${esc(r.buyer||'')}</b></td></tr>
+      ${a.boat?`<tr><td>Vessel</td><td>${esc(a.boat)}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</td></tr>`:''}</table>
+    <table class="plines"><thead><tr><th>Fish</th><th>Kilos</th><th>Price/kg</th><th>Amount</th></tr></thead><tbody>
+      ${r.lines.map(l=>`<tr><td>${esc(lineLbl(l))}${l.w.length>1?`<small>${l.w.map(fmtKg).join(' + ')}</small>`:''}</td><td>${fmtKg(lineKg(l))}</td><td>${l.price>0?peso2(l.price):'-'}</td><td>${l.price>0?peso2(lineAmt(l)):'-'}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td><td>${fmtKg(kg)} kg</td><td></td><td>${peso2(amt)}</td></tr></tfoot></table>
+    ${r.lines.some(l=>!(l.price>0))?'<p class="pnote">Some fish have no price yet.</p>':''}
+    <div class="psig"><div><i></i>Received by</div><div><i></i>Issued by</div></div>
+  </div>`;
+  $('#prt').hidden=false;document.body.classList.add('printing');$('#pPrint').focus();}
+function closeRcpt(){$('#prt').hidden=true;$('#prt').innerHTML='';document.body.classList.remove('printing')}
+$('#prt').addEventListener('click',e=>{if(e.target.id==='pClose')closeRcpt();else if(e.target.id==='pPrint')window.print()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#prt').hidden)closeRcpt()});
 function outRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Receipt no.','Buyer','Fish','Size','Grade','Weighings','Kilos','Price per kg','Amount']];
   for(const a of arrs){const rs=S.out.filter(r=>r.arr===a.id).sort((p,q)=>p.t-q.t);if(!rs.length)continue;const h=[a.date,a.boat,a.catchNo||''];
     for(const r of rs)for(const l of r.lines)rows.push([...h,r.no,r.buyer,l.sp?spName(l.sp):(l.grade==='DUROG'?'':'Mixed'),l.size||'',gradeName(l.grade),l.w.join(' + '),r2(lineKg(l)),l.price>0?l.price:'',l.price>0?+lineAmt(l).toFixed(2):'']);
