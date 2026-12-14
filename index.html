@@ -319,6 +319,21 @@ body.printing{overflow:hidden}
 .agh.warn{color:light-dark(#b85e0c,#ffb05c)}.agh.warn span{background:light-dark(#fff1e2,#3a2a14);border-color:light-dark(#f2c08e,#6b4a1f)}
 .agh.dim{color:var(--mut)}.agh+.wk{margin-top:6px}
 .scleft{margin:6px 0 0;text-align:center;font-size:14px;color:#ffcf9a;max-height:4.5em;overflow:auto}
+
+.wl{margin:6px 0 4px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card,var(--bg))}
+.wlh,.wl .wr{display:grid;grid-template-columns:minmax(0,1fr) 82px 82px;align-items:center;gap:8px;padding:0 14px}
+.wlh{min-height:32px;font-size:12px;font-weight:700;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--line)}
+.wlh span+span,.wl .wr>span+span{text-align:right}
+.wl .wr{width:100%;min-height:54px;border:0;border-radius:0;background:transparent;text-align:left;font-weight:700;font-size:16px;color:var(--ink);box-shadow:none}
+.wl .wr+.wr{border-top:1px solid var(--line)}
+.wl .wr .wn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.wl .wr .wn small{font-size:12px;font-weight:500;color:var(--mut)}
+.wl .wr>span.num{font-size:15px;font-weight:700}
+.wl .wr .dash{color:var(--mut);font-weight:400}
+.wl .wr.in>span:nth-child(2){color:light-dark(#2e8b4a,#5cc77d)}
+.wl .wr.out>span:nth-child(2),.wl .wr.out>span:nth-child(3){color:light-dark(#2e8b4a,#5cc77d)}
+.wl .wr:active{background:var(--bg)}
+.agh+.wl{margin-top:6px}
 </style>
 </head>
 <body>
@@ -440,10 +455,12 @@ const present=a=>Object.keys(a.att||{}).length;
 const outCount=a=>Object.values(a.att||{}).filter(p=>p.out).length;
 let attMode='in';
 function attGroups(a){const g={notIn:[],notOut:[],done:[]};for(const w of S.workers){const p=a.att[w.id];(!p?g.notIn:!p.out?g.notOut:g.done).push(w)}return g}
-function attLists(a){const g=attGroups(a),att=a.att,sec=(t,ws,cls)=>ws.length?`<h3 class="agh ${cls}">${t} <span class="num">${ws.length}</span></h3><div class="wk">${wkChips(att,ws)}</div>`:'';
+function attLists(a){const g=attGroups(a),att=a.att,sec=(t,ws,cls)=>ws.length?`<h3 class="agh ${cls}">${t} <span class="num">${ws.length}</span></h3><div class="wl">${wkRows(att,ws)}</div>`:'';
   return attMode==='out'
     ?sec('Not yet timed out',g.notOut,'warn')+sec('Timed out',g.done,'')+sec('No time in',g.notIn,'dim')
     :sec('Not yet timed in',g.notIn,'warn')+sec('Timed in',[...g.notOut,...g.done],'')}
+function wkRows(att,list){const tm=v=>v?`<span class="num">${new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`:'<span class="dash">&mdash;</span>';
+  return `<div class="wlh" aria-hidden="true"><span>Name</span><span>Time in</span><span>Time out</span></div>`+list.map(w=>{const p=att[w.id];return `<button type="button" class="wr${p?(p.out?' out':' in'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}"><span class="wn">${esc(w.name)}${w.no?`<small class="num">ID ${esc(w.no)}</small>`:''}</span>${tm(p&&p.t)}${tm(p&&p.out)}</button>`}).join('')}
 function wkChips(att,list){
   return (list||S.workers).map(w=>{const p=att[w.id];return `<button type="button" class="${p?(p.out?'on out':'on'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">In ${fmtTime(p.t)}${p.out?` &middot; Out ${fmtTime(p.out)}`:''}</small>`:''}</button>`}).join('');
 }
