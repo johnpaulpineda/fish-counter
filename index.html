@@ -343,11 +343,17 @@ body.printing{overflow:hidden}
 .scwho{position:absolute;left:12px;right:12px;bottom:12px;padding:14px 16px;border-radius:18px;background:rgba(5,20,28,.92);border:3px solid #9fb3c0;text-align:center;display:flex;flex-direction:column;gap:2px}
 .scwho[hidden]{display:none}.scwho b{font-size:34px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}.scwho span{font-size:15px;color:#cfe0e8}.scwho em{font-style:normal;font-size:18px;font-weight:700}
 .scwho.ok{border-color:#5cc77d}.scwho.ok em{color:#7ee2a0}.scwho.bad{border-color:#ff8a7a}.scwho.bad em{color:#ff9b8f}
+.hcorow{display:flex;align-items:center;gap:10px;margin:0 2px 8px}.hcorow .hco{margin:0;flex:1;min-width:0}
+@media(min-width:1100px){.hcorow{max-width:1212px;margin-inline:auto;margin-bottom:8px}}
+.sydot{flex:none;min-height:26px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.sydot::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fb3c0;margin-right:6px;vertical-align:1px}
+.sydot.ok::before{background:#5cc77d}.sydot.warn::before{background:#f2a33a}.sydot.bad::before{background:#ff6b5a}
+.sysum{font-weight:700;margin:8px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1 class="hco" id="coName">Fish Counter</h1>
+  <div class="hcorow"><h1 class="hco" id="coName">Fish Counter</h1><button type="button" class="sydot" id="syDot" hidden></button></div>
   <div class="hbar">
     <div class="day"><button class="ib mid" id="dLbl" aria-label="Open this arrival's summary"></button></div>
     <div class="htot" id="totalBox" aria-live="polite"></div>
@@ -387,6 +393,15 @@ body.printing{overflow:hidden}
 <script>
 {
 const KEY='fishcounter.v1';
+const FBCFG={apiKey:'AIzaSyD83o-I4xaeQ5dt2Yxqef6bxlilDxwvLGI',authDomain:'fish-counter-app-2026.firebaseapp.com',projectId:'fish-counter-app-2026',appId:'1:454593625309:web:f4e14db49881ec6255ef34',messagingSenderId:'454593625309'};
+const SYK='fishcounter.sync';
+let SY={uid:null,email:'',seen:0,known:{},at:0};try{const o=JSON.parse(localStorage.getItem(SYK)||'null');if(o&&o.known)SY=Object.assign(SY,o)}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
+if(!localStorage.getItem('fishcounter.dev'))try{localStorage.setItem('fishcounter.dev',Math.random().toString(36).slice(2,10))}catch(e){}
+const DEV=localStorage.getItem('fishcounter.dev')||'dev';
+let fb=null,syT=null,syBusy=false,syAgain=false,syHeld=false,syOrph={};
+const sy={state:'off',pending:0,err:''};
+const SYCOLS=['species','workers','entries','lb','kw','out','tr'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -414,7 +429,7 @@ for(const a of S.arrivals)if(!a.att||typeof a.att!=='object')a.att={};for(const 
 for(const e of S.entries){if(e.arr)continue;let a=S.arrivals.find(x=>x.mig===e.day);
   if(!a){a={id:uid(),date:e.day,boat:'',notes:'',att:{},created:e.t||Date.now(),mig:e.day};S.arrivals.push(a)}e.arr=a.id;delete e.day}
 if(!S.arrivals.find(a=>a.id===S.cur))S.cur=(sortedArr()[0]||{}).id||null;cur=S.cur}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}syQueue()};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 const sortedArr=()=>[...S.arrivals].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.created-a.created);
@@ -1155,6 +1170,7 @@ function openMenu(){
     <button class="sec wide" id="mV">Vessels (${S.vessels.length})</button>
     <button class="sec wide" id="mL">Lightboats (${S.lightboats.length})</button>
     <button class="sec wide" id="mR">Summary rates</button>
+    <button class="sec wide" id="mY">Sync between phones: ${esc(fb&&fb.user?sySum().short:"off")}</button>
     <button class="sec wide" id="mS">SharePoint: ${esc(spStatus())}</button>
     <label class="f" for="tw">Full tub weight (kg)</label>
     <div class="row2" style="margin-top:0"><input id="tw" type="number" inputmode="decimal" min="1" step="0.1" value="${S.tubKg}"><button class="sec" id="twOk">Save</button></div>
@@ -1175,7 +1191,7 @@ function openMenu(){
   $('#m6').onclick=()=>deliver(`attendance-all-arrivals.csv`,toCsv(withCo(attRows(allArr))),'text/csv');
   $('#m2').onclick=()=>deliver(`fish-totals-all-arrivals.csv`,toCsv(withCo(summaryRows(allArr))),'text/csv');
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
-  $('#mV').onclick=openVessels;$('#mL').onclick=openLightboats;$('#mR').onclick=openRates;$('#mS').onclick=openSP;
+  $('#mV').onclick=openVessels;$('#mL').onclick=openLightboats;$('#mR').onclick=openRates;$('#mS').onclick=openSP;$('#mY').onclick=openSync;
   $('#mC').onclick=()=>{openSheet(`<h2>Company</h2><p class="hint">Shown at the top of the app and on every export.</p>
     <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}">
     <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}">
@@ -1277,6 +1293,80 @@ if(spCfg().client)getMsal().then(()=>{render();spAuto()}).catch(()=>{});
 
 render();
 
+/* ---------- Sync between phones (Firebase). Every record is its own document, so several phones can record the same arrival. ---------- */
+function syDocs(){const m={},put=(c,id,o)=>{m[c+'~'+id]=JSON.stringify(o)};
+  for(const c of SYCOLS)for(const x of S[c]||[])if(x&&x.id)put(c,x.id,x);
+  for(const a of S.arrivals){const {att,...r}=a;put('arrivals',a.id,r);for(const w in att||{})put('att',a.id+'~'+w,att[w])}
+  put('cfg','main',{tubKg:S.tubKg,company:S.company,rates:S.rates,vessels:S.vessels,lightboats:S.lightboats});return m}
+/* apply one record from the server; returns false if it has to wait (attendance for an arrival not received yet) */
+function syApply(k,j){const i=k.indexOf('~'),c=k.slice(0,i),id=k.slice(i+1),o=j==null?null:JSON.parse(j);
+  if(c==='cfg'){if(o)for(const f in o)if(o[f]!=null)S[f]=o[f];return true}
+  if(c==='att'){const [aid,wid]=id.split('~'),a=S.arrivals.find(x=>x.id===aid);if(!a)return j==null;if(!a.att)a.att={};if(o)a.att[wid]=o;else delete a.att[wid];return true}
+  if(c!=='arrivals'&&!SYCOLS.includes(c))return true;
+  const arr=S[c]||(S[c]=[]),ix=arr.findIndex(x=>x.id===id);
+  if(o){if(c==='arrivals')o.att=ix>=0?arr[ix].att||{}:{};if(ix>=0)arr[ix]=o;else arr.push(o)}else if(ix>=0)arr.splice(ix,1);return true}
+const syRank=k=>k.startsWith('cfg~')?0:k.startsWith('arrivals~')?1:k.startsWith('att~')?3:2;
+function syTake(list){let n=0;list.sort((a,b)=>syRank(a[0])-syRank(b[0]));
+  for(const [k,j] of [...list,...Object.entries(syOrph)]){if((SY.known[k]??null)===j){delete syOrph[k];continue}
+    if(syApply(k,j)){delete syOrph[k];if(j==null)delete SY.known[k];else SY.known[k]=j;n++}else syOrph[k]=j}
+  if(n){migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}saveSY();syRender()}return n}
+/* don't redraw while someone is typing; redraw when they leave the field */
+function syRender(){const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)){syHeld=true;return}render();if(typeof refreshSheet==='function'&&sheetView)refreshSheet()}
+document.addEventListener('focusout',()=>{if(syHeld)setTimeout(()=>{const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))return;syHeld=false;render()},50)});
+function syQueue(){if(!fb||!fb.user)return;clearTimeout(syT);syT=setTimeout(syPush,500)}
+async function syPush(){if(!fb||!fb.user)return;if(syBusy){syAgain=true;return}syBusy=true;
+  try{const now=syDocs(),ch=[];for(const k in now)if(SY.known[k]!==now[k])ch.push([k,now[k]]);for(const k in SY.known)if(!(k in now)&&!(k in syOrph))ch.push([k,null]);
+    sy.pending=ch.length;if(ch.length){sy.state=navigator.onLine?'sending':'offline';syUI()}
+    for(let i=0;i<ch.length;i+=400){const part=ch.slice(i,i+400),b=FB.writeBatch(fb.db);
+      for(const [k,j] of part)b.set(FB.doc(fb.col,k),j==null?{del:true,t:FB.serverTimestamp(),by:DEV}:{d:j,t:FB.serverTimestamp(),by:DEV});
+      await b.commit();for(const [k,j] of part){if(j==null)delete SY.known[k];else SY.known[k]=j}sy.pending=Math.max(0,sy.pending-part.length);SY.at=Date.now();saveSY();syUI()}
+    sy.state='ok';sy.err=''}
+  catch(e){sy.state='error';sy.err=e.code||e.message||String(e);setTimeout(syQueue,20000)}
+  finally{syBusy=false;syUI();if(syAgain){syAgain=false;syQueue()}}}
+function syListen(){if(fb.unsub)fb.unsub();
+  const q=FB.query(fb.col,FB.where('t','>',FB.Timestamp.fromMillis(Math.max(0,SY.seen-120000))));
+  fb.unsub=FB.onSnapshot(q,snap=>{let mx=SY.seen;const list=[];
+    for(const c of snap.docChanges()){if(c.type==='removed')continue;const d=c.doc;if(d.metadata.hasPendingWrites)continue;const v=d.data();
+      if(v.t&&v.t.toMillis()>mx)mx=v.t.toMillis();list.push([d.id,v.del?null:v.d])}
+    syTake(list);if(mx>SY.seen){SY.seen=mx;saveSY()}if(!snap.metadata.fromCache&&sy.state!=='sending'&&sy.state!=='error'){sy.state='ok';SY.at=Date.now();saveSY()}syUI()},
+    e=>{sy.state='error';sy.err=e.code||e.message;syUI()})}
+async function syStart(){if(fb)return fb;await loadJs('firebase.min.js');
+  const app=FB.initializeApp(FBCFG),auth=FB.getAuth(app),db=FB.initializeFirestore(app,{localCache:FB.memoryLocalCache()});
+  fb={app,auth,db,user:null,col:null,unsub:null};
+  FB.onAuthStateChanged(auth,async u=>{fb.user=u;if(fb.unsub){fb.unsub();fb.unsub=null}
+    if(!u){sy.state='signin';syUI();return}
+    fb.col=FB.collection(db,'co',u.uid,'docs');
+    if(SY.uid!==u.uid){/* first sign-in on this phone: take what the account already has, then send what only this phone has */
+      SY={uid:u.uid,email:u.email||'',seen:0,known:{},at:0};saveSY();sy.state='sending';syUI();
+      try{const all=await FB.getDocs(fb.col);const list=[];let mx=0;all.forEach(d=>{const v=d.data();if(v.t&&v.t.toMillis()>mx)mx=v.t.toMillis();if(!v.del)list.push([d.id,v.d])});
+        /* keys this phone has that the account doesn't: leave them out of known so they are sent */
+        syTake(list);SY.seen=mx;saveSY()}catch(e){sy.state='error';sy.err=e.code||e.message;syUI()}}
+    syListen();syPush()});
+  return fb}
+function syUI(){const el=$('#syDot');if(!el)return;const t=sySum();el.textContent=t.short;el.className='sydot '+t.cls;el.hidden=sy.state==='off'}
+function sySum(){if(sy.state==='off')return{short:'',long:'Not set up. Each phone keeps its own records.',cls:''};
+  if(sy.state==='signin')return{short:'Sync: signed out',long:'Signed out. Sign in to share records with your other phones.',cls:'warn'};
+  if(sy.state==='error')return{short:'Sync problem',long:'Could not sync: '+sy.err+'. It will try again.',cls:'bad'};
+  if(sy.pending||sy.state==='sending'||sy.state==='offline'||!navigator.onLine)return{short:navigator.onLine?'Syncing…':`Offline${sy.pending?' · '+sy.pending+' to send':''}`,long:navigator.onLine?'Sending changes…':`No signal. ${sy.pending||'New'} changes will be sent when this phone is back online.`,cls:navigator.onLine?'':'warn'};
+  return{short:'Synced',long:'Synced'+(SY.at?' at '+fmtTime(SY.at):'')+'.',cls:'ok'}}
+function openSync(){const u=fb&&fb.user;
+  openSheet(u?`<h2>Sync between phones</h2><p class="hint">Signed in as <b>${esc(u.email||'')}</b>. Every phone signed in to this account shares the same arrivals, fish counts, labors, attendance and sales.</p>
+    <p class="sysum">${esc(sySum().long)}</p>
+    <div class="row2"><button class="sec" id="syNow">Sync now</button><button class="sec" id="syOut">Sign out</button></div><button class="sec wide" data-close>Close</button>`
+  :`<h2>Sync between phones</h2><p class="hint">Sign in with your company's sync account. Use the same account on every phone of this company. The app still works without signal and sends changes when it is back online.</p>
+    <label class="f" for="syE">Email</label><input id="syE" type="email" autocomplete="username" value="${esc(SY.email||'')}">
+    <label class="f" for="syP">Password</label><input id="syP" type="password" autocomplete="current-password">
+    ${SY.uid?'':'<p class="hint">Records already on this phone will be added to the account.</p>'}
+    <p class="hint" id="syMsg"></p>
+    <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="syIn">Sign in</button></div>`);
+  if(u){$('#syNow').onclick=()=>{syPush();toast('Syncing')};$('#syOut').onclick=async()=>{await FB.signOut(fb.auth);closeSheet();toast('Signed out. Records stay on this phone.')};return}
+  $('#syIn').onclick=async()=>{const m=$('#syMsg'),e=$('#syE').value.trim(),p=$('#syP').value;if(!e||!p){m.textContent='Enter the email and password.';return}
+    m.textContent='Signing in…';$('#syIn').disabled=true;
+    try{await syStart();await FB.signInWithEmailAndPassword(fb.auth,e,p);closeSheet();toast('Signed in. Syncing this phone…')}
+    catch(err){$('#syIn').disabled=false;const c=err.code||'';m.textContent=/network/.test(c)?'No internet. Connect to sign in the first time.':/invalid|wrong|user-not-found/.test(c)?'Wrong email or password.':'Could not sign in ('+(c||err.message)+').'}}}
+$('#syDot').onclick=openSync;window.addEventListener('online',()=>{syUI();syQueue()});window.addEventListener('offline',syUI);
+window.__fc={get S(){return S},set S(v){S=v},save:()=>save()};/* used by automated tests */
+if(SY.uid){sy.state='sending';syStart().catch(()=>{sy.state='error';sy.err='could not load sync';syUI()})}
 if('serviceWorker'
  in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
