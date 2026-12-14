@@ -41,7 +41,7 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .lbcols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 @media(min-width:700px){body .toast{right:auto;left:16px;width:min(460px,calc(100% - 32px))}.lbcols{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}.lbform{position:sticky;top:8px;order:2}.lblist{order:1}}
 .lblist .grp:first-child{border-top:0;margin-top:0;padding-top:0}.lblist .grp h3{font-size:16px}.lblist .ent{padding:8px 0}.lblist .ent .w b{font-size:16px}.lblist .ent .w span{font-size:12px}.lblist .ent>b{font-size:16px}.lblist .hint{margin-top:4px!important}
-.qsz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}@media(min-width:700px) and (max-width:900px){.qsz{grid-template-columns:1fr 1fr}}.qadd .qsz button{padding:0 4px}
+.linkb{background:none;min-height:36px;padding:0;color:var(--sea2);font-size:14px;font-weight:600;text-decoration:underline}.qsz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}@media(min-width:700px) and (max-width:900px){.qsz{grid-template-columns:1fr 1fr}}.qadd .qsz button{padding:0 4px}
 .qadd{background:var(--bg);border-radius:14px;padding:10px;margin:0 0 4px}.qadd .f{font-size:14px;margin-top:8px}.qadd select,.qadd input{padding:10px;font-size:17px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
@@ -338,8 +338,8 @@ function renderLB(){
   if(lbF.boat==null)lbF.boat=last.boat||S.lightboats[0]||'';if(lbF.sp==null||!S.species.some(x=>x.id===lbF.sp))lbF.sp=(S.species.some(x=>x.id===last.sp)?last.sp:(S.species[0]||{}).id)||'';if(lbF.size==null)lbF.size=last.size||'';
   const boats=S.lightboats.includes(lbF.boat)||!lbF.boat?S.lightboats:[lbF.boat,...S.lightboats];
   const form=!S.species.length?'<p class="hint">Add a fish species on the Common page first.</p>':`<div class="qadd">
-    <div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}</select>`
-      :`<input id="qBoat" maxlength="40" placeholder="e.g. RV-2" value="${esc(lbF.boat)}" autocomplete="off">`}</div>
+    <div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length&&!lbF.newMode?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}<option value="__new">+ New lightboat…</option></select>`
+      :`<input id="qBoat" maxlength="40" placeholder="New lightboat name, e.g. RV-10" value="${lbF.newMode?'':esc(lbF.boat)}" autocomplete="off">${S.lightboats.length?'<button type="button" class="linkb" id="qPick">Pick from the list instead</button>':''}`}</div>
     <label class="f" for="qFish">Fish</label><select id="qFish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===lbF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <label class="f">Size</label><div class="seg qsz" id="qSz">${['',...SIZES].map(z=>`<button type="button" data-qz="${z}" class="${z===lbF.size?'on':''}">${z||'None'}</button>`).join('')}</div>
     <label class="f" for="qKg">Kilos</label><input id="qKg" inputmode="decimal" autocomplete="off" placeholder="0"><button class="pri wide" id="qAdd" style="margin:10px 0 0">Add</button></div>`;
@@ -352,11 +352,11 @@ function renderLB(){
 }
 function quickLB(){const kg=parseFloat(String($('#qKg').value).replace(',','.'));const w=$('#qBoat').value.trim();
   if(!w){toast('Pick a lightboat');$('#qBoat').focus();return}if(!(kg>0)){toast('Enter the kilos');$('#qKg').focus();return}
-  if(!S.lightboats.includes(w))S.lightboats.push(w);lbF.boat=w;lbF.sp=$('#qFish').value;
+  if(!S.lightboats.includes(w))S.lightboats.push(w);lbF.boat=w;lbF.newMode=false;lbF.sp=$('#qFish').value;
   const x={id:uid(),arr:cur,t:Date.now(),sp:lbF.sp,size:lbF.size,kg,boat:w};S.lb.push(x);save();render();buzz();
   toast(`+${fmtKg(kg)} kg ${fishLbl(x)} · ${w}`,()=>{const i=S.lb.indexOf(x);if(i>=0)S.lb.splice(i,1)});
   const k=$('#qKg');if(k)k.focus()}
-$('#lbv').addEventListener('change',e=>{if(e.target.id==='qBoat')lbF.boat=e.target.value.trim();if(e.target.id==='qFish')lbF.sp=e.target.value});
+$('#lbv').addEventListener('change',e=>{if(e.target.id==='qBoat'&&e.target.value==='__new'){lbF.newMode=true;render();const q=$('#qBoat');if(q)q.focus();return}if(e.target.id==='qBoat'&&!lbF.newMode)lbF.boat=e.target.value.trim();if(e.target.id==='qFish')lbF.sp=e.target.value});
 function renderKW(){
   const es=S.kw.filter(x=>x.arr===cur).sort((a,b)=>a.t-b.t);const tot=kwKg(cur),ta=es.reduce((m,x)=>m+amt(x),0),miss=es.filter(x=>!(x.price>0)).length;
   $('#kwv').innerHTML=`<h2>Kawil</h2><div class="kv"><span class="hint" style="margin:0">Total for this arrival</span><b class="num">${fmtKg(tot)} kg</b></div>
@@ -367,7 +367,7 @@ function renderKW(){
       :'<p class="hint" style="margin-top:12px">No kawil yet. Tap a row later to add or change its price.</p>'}`;
 }
 $('#lbv').addEventListener('click',e=>{const z=e.target.closest('[data-qz]');if(z){lbF.size=z.dataset.qz;for(const b of $('#qSz').children)b.classList.toggle('on',b.dataset.qz===lbF.size);return}
-  if(e.target.id==='qAdd')return quickLB();const r=e.target.closest('[data-lb]');if(r)openKg('lb',r.dataset.lb)});
+  if(e.target.id==='qAdd')return quickLB();if(e.target.id==='qPick'){lbF.newMode=false;render();return}const r=e.target.closest('[data-lb]');if(r)openKg('lb',r.dataset.lb)});
 $('#kwv').addEventListener('click',e=>{if(e.target.id==='kwAdd')openKg('kw');else{const r=e.target.closest('[data-kw]');if(r)openKg('kw',r.dataset.kw)}});
 function openKg(kind,editId){
   const L=kind==='lb',list=L?S.lb:S.kw,ed=editId?list.find(x=>x.id===editId):null;
