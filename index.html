@@ -39,10 +39,10 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
 .gtot{background:var(--bg);border-radius:14px;padding:10px 14px;margin:12px 0 4px;text-align:center}.gtot span{display:block;color:var(--mut);font-size:14px}.gtot b{font-size:30px;font-weight:800}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--mut);min-height:58px;padding:4px 0;border-radius:12px}
 .bnav svg{width:24px;height:24px;padding:2px 9px;box-sizing:content-box;border-radius:14px}
-.bnav b{font-size:10px;font-weight:700;line-height:1.1;white-space:nowrap;letter-spacing:-.02em}
+.bnav b{font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap;letter-spacing:-.01em}
 .bnav button.on{color:light-dark(#0b3d5c,#9fd6f7)}.bnav button.on svg{background:light-dark(#d9e9f2,#1d3f52)}
 :root{--navh:calc(68px + env(safe-area-inset-bottom))}
 .bnav i{position:absolute;top:2px;left:calc(50% + 8px);font-style:normal;font-size:10px;font-weight:800;background:var(--tub);color:#2a1300;border-radius:9px;padding:1px 5px;line-height:1.3}
@@ -163,8 +163,8 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
 <section class="log" id="lbv"></section>
 <section class="log" id="kwv"></section>
 <section class="log" id="outv"></section>
-<section class="log" id="trv"></section>
 <section class="log" id="sumv" style="margin-bottom:14px"></section>
+<section class="log" id="trv" style="margin-bottom:14px"></section>
 <section class="log" id="log" aria-live="polite"></section>
 
 <nav class="bnav" id="tabs" role="tablist" aria-label="Sections">
@@ -172,7 +172,6 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
   <button role="tab" id="tabL" aria-selected="false" data-v="lb"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-3 4H6z"/><path d="M12 15V5"/><path d="M12 5l5 7h-5"/><circle cx="8" cy="9" r="1.6"/></svg><b>Lightboat</b></button>
   <button role="tab" id="tabK" aria-selected="false" data-v="kw"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11a4 4 0 1 1-4-4"/><path d="M8 10l-2 2"/><circle cx="12" cy="3" r="1"/></svg><b>Kawil</b></button>
   <button role="tab" id="tabO" aria-selected="false" data-v="out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Out isda</b></button>
-  <button role="tab" id="tabT" aria-selected="false" data-v="tr"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 3h6"/></svg><b>Time</b></button>
   <button role="tab" id="tabS" aria-selected="false" data-v="sum"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 17v-5M11 17V6M16 17v-8M20 17v-3"/></svg><b>Summary</b></button>
   <button role="tab" id="tabA" aria-selected="false" data-v="att"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg><b>Attendance</b><i id="attN" class="num"></i></button>
 </nav>
@@ -233,7 +232,7 @@ const spName=id=>(S.species.find(s=>s.id===id)||{name:'(deleted species)'}).name
 function render(){
   $('#coName').textContent=(S.company&&S.company.name)||'';
   const a=getArr(cur);
-  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||view!=='sum';$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='tr';$('#dLbl').parentNode.hidden=!a;
+  $('#start').hidden=!!a;$('#totalBox').hidden=!a;$('#list').hidden=!a;const fv=view==='fish';$('#tabs').hidden=!a;$('#totalBox').hidden=!a||!fv;$('#list').hidden=!a||!fv;$('#bAdd').hidden=!a||!fv;$('#log').hidden=!a||!fv;$('#sumv').hidden=!a||view!=='sum';$('#att').hidden=!a||view!=='att';$('#lbv').hidden=!a||view!=='lb';$('#kwv').hidden=!a||view!=='kw';$('#outv').hidden=!a||view!=='out';$('#trv').hidden=!a||view!=='sum';$('#dLbl').parentNode.hidden=!a;
   if(!a)return;
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
@@ -477,7 +476,7 @@ function tripCalc(tr){if(!tr||!tr.depD||!tr.depT||!tr.arrD||!tr.arrT)return null
   for(const k of ['REG','OT','ND']){r['p'+k]=r[k]*hrRate(k)}r.pay=r.pREG+r.pOT+r.pND;r.regDays=r.REG/S.rates.dayHrs;return r}
 function renderTime(){const a=getArr(cur),tr=a.trip||{},c=tripCalc(tr);
   const when=(d,tm)=>d||tm?esc((d?shortDay(d):'')+(tm?' '+fmtHM(tm):'')):'<span class="miss">not set</span>';
-  $('#trv').innerHTML=`<h2>Time record</h2>
+  $('#trv').innerHTML=`<h2>Time</h2>
     <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span><small>Tap to change</small></button>
     ${!c?'<p class="hint">Enter the departure and arrival date and time. The app works out regular days, overtime and night diff.</p>'
      :c.bad?'<p class="hint miss">Arrival must be after departure.</p>'
@@ -792,7 +791,7 @@ function openMenu(){
     <button class="sec wide" id="m8">Kawil for this arrival</button>
     <button class="sec wide" id="m9">Summary for this arrival</button>
     <button class="sec wide" id="m10">Out isda for this arrival</button>
-    <button class="sec wide" id="m11">Time record for this arrival</button>`:''}
+    <button class="sec wide" id="m11">Time for this arrival</button>`:''}
     <button class="sec wide" id="m2">Totals for all arrivals</button>
     <button class="sec wide" id="m3">Every tub, all arrivals</button>
     <button class="sec wide" id="m6">Attendance, all arrivals</button>
