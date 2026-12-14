@@ -290,10 +290,16 @@ body.printing{overflow:hidden}
 @media print{body{background:#fff;padding:0}body>*:not(#prt){display:none!important}#prt{position:static;padding:0;background:#fff;overflow:visible}.pbar{display:none!important}.paper{box-shadow:none;max-width:none;border-radius:0;padding:0}}
 
 /* QR cards + scanner */
-.qrsheet{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.qrc{background:#fff;color:#111;border:1px dashed #999;border-radius:12px;padding:12px;text-align:center;break-inside:avoid}
-.qrc svg{width:100%;max-width:150px;height:auto;display:block;margin:0 auto 6px}.qrc b{display:block;font-size:16px}.qrc span{display:block;font-size:11px;color:#555}
-@media print{.qrsheet{max-width:none;grid-template-columns:repeat(3,1fr)}.qrc{border-radius:0}}
+.idhint{max-width:720px;margin:0 auto 10px;font-size:13px;color:var(--mut);text-align:center}
+.qrsheet{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.idc{width:85.6mm;height:54mm;background:#fff;color:#111;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(0,0,0,.18);border:.2mm solid #cfd8de;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.idh{background:#0a2f45;color:#fff;padding:1.8mm 3mm;border-bottom:1.2mm solid #f28c28}.idh b{display:block;font-size:3.4mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.idh span{display:block;font-size:2.2mm;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idb{flex:1;display:grid;grid-template-columns:18mm minmax(0,1fr) 22mm;gap:2.2mm;padding:2.2mm 3mm 1mm;align-items:center;min-height:0}
+.idph{width:18mm;height:22mm;border:.3mm dashed #9aa7b0;border-radius:1.5mm;display:flex;align-items:center;justify-content:center;font-size:2.4mm;color:#9aa7b0}
+.idm{display:flex;flex-direction:column;min-width:0}.idm small{font-size:1.9mm;color:#6b7c87;margin-top:.8mm}.idm small:first-child{margin-top:0}.idm b{font-size:3.6mm;line-height:1.1;overflow-wrap:anywhere}.idm span{font-size:2.8mm;font-weight:700}
+.idq svg{width:22mm;height:22mm;display:block}
+.idf{background:#eef3f6;color:#0a2f45;font-size:2.1mm;font-weight:700;text-align:center;padding:.9mm}
+@media print{@page{size:A4;margin:10mm}.idhint{display:none}.qrsheet{max-width:none;justify-content:flex-start;gap:4mm}.idc{box-shadow:none}}
 .scan{position:fixed;inset:0;z-index:40;background:#05141c;color:#fff;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom))}
 .scbar{display:flex;justify-content:space-between;align-items:center;gap:10px}.scbar b{font-size:20px}.scbar button{padding:0 20px;color:#0b2533;background:#e8f0f4}
 .scbox{position:relative;flex:1;margin:14px 0;border-radius:22px;overflow:hidden;background:#000;min-height:0}
@@ -445,10 +451,16 @@ const libP={};const loadJs=src=>libP[src]||(libP[src]=new Promise((ok,no)=>{cons
 const QRP='FCW:';
 async function showQrCards(){
   try{await loadJs('qrcode.min.js')}catch(e){toast('Could not open the QR maker. Open the app once while online.');return}
-  const co=(S.company&&S.company.name)||'';
+  const co=(S.company&&S.company.name)||'',ad=(S.company&&S.company.address)||'';
+  let mx=Math.max(0,...S.workers.map(w=>w.no||0)),ch=false;for(const w of S.workers)if(!w.no){w.no=++mx;ch=true}if(ch)save();
   const svg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true})};
   $('#prt').innerHTML=`<div class="pbar"><button class="sec" id="pClose">Close</button><button class="pri" id="pPrint">Print / Save PDF</button></div>
-  <div class="qrsheet">${S.workers.map(w=>`<div class="qrc">${svg(QRP+w.id)}<b>${esc(w.name)}</b>${co?`<span>${esc(co)}</span>`:''}</div>`).join('')}</div>`;
+  <p class="idhint">ID card size (85.6 x 54 mm). Print at 100% scale, cut along the edges, and laminate if you can.</p>
+  <div class="qrsheet">${S.workers.map(w=>`<div class="idc"><div class="idh"><b>${esc(co||'Crew ID')}</b>${ad?`<span>${esc(ad)}</span>`:''}</div>
+    <div class="idb"><div class="idl"><div class="idph">Photo</div></div>
+      <div class="idm"><small>Name</small><b>${esc(w.name)}</b><small>Position</small><span>Crew</span><small>ID no.</small><span class="num">${String(w.no).padStart(4,'0')}</span></div>
+      <div class="idq">${svg(QRP+w.id)}</div></div>
+    <div class="idf">Scan for attendance</div></div>`).join('')}</div>`;
   $('#prt').hidden=false;document.body.classList.add('printing')}
 let scanS=null;
 async function openScan(){
