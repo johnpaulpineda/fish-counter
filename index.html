@@ -321,18 +321,17 @@ body.printing{overflow:hidden}
 .scleft{margin:6px 0 0;text-align:center;font-size:14px;color:#ffcf9a;max-height:4.5em;overflow:auto}
 
 .wl{margin:6px 0 4px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card,var(--bg))}
-.wlh,.wl .wr{display:grid;grid-template-columns:minmax(0,1fr) 82px 82px;align-items:center;gap:8px;padding:0 14px}
+.wlh,.wl .wr{display:grid;grid-template-columns:minmax(0,1fr) 108px 108px;align-items:center;gap:8px;padding:0 14px}
 .wlh{min-height:32px;font-size:12px;font-weight:700;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--line)}
-.wlh span+span,.wl .wr>span+span{text-align:right}
-.wl .wr{width:100%;min-height:54px;border:0;border-radius:0;background:transparent;text-align:left;font-weight:700;font-size:16px;color:var(--ink);box-shadow:none}
+.wlh span+span{text-align:center}.wlh{padding-right:10px}
+.wl .wr{min-height:58px;padding:6px 10px 6px 0}
+.wl .wr .wn{width:100%;min-height:46px;border:0;border-radius:0;background:transparent;text-align:left;font-weight:700;font-size:16px;color:var(--ink);box-shadow:none;padding:0 0 0 14px;justify-content:center}
+.wl .wr input[type=time]{width:100%;min-width:0;padding:8px 4px;font-size:14px;font-weight:700;text-align:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mut)}
+.wl .wr input.set{color:light-dark(#2e8b4a,#5cc77d);border-color:light-dark(#9fd3ae,#2f6b42);background:light-dark(#effaf2,#12281a)}
+.wl .wr input:disabled{opacity:.45}
 .wl .wr+.wr{border-top:1px solid var(--line)}
-.wl .wr .wn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.wl .wr .wn:active{background:var(--bg)}.wl .wr .wn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .wl .wr .wn small{font-size:12px;font-weight:500;color:var(--mut)}
-.wl .wr>span.num{font-size:15px;font-weight:700}
-.wl .wr .dash{color:var(--mut);font-weight:400}
-.wl .wr.in>span:nth-child(2){color:light-dark(#2e8b4a,#5cc77d)}
-.wl .wr.out>span:nth-child(2),.wl .wr.out>span:nth-child(3){color:light-dark(#2e8b4a,#5cc77d)}
-.wl .wr:active{background:var(--bg)}
 .agh+.wl{margin-top:6px}
 </style>
 </head>
@@ -459,15 +458,26 @@ function attLists(a){const g=attGroups(a),att=a.att,sec=(t,ws,cls)=>ws.length?`<
   return attMode==='out'
     ?sec('Not yet timed out',g.notOut,'warn')+sec('Timed out',g.done,'')+sec('No time in',g.notIn,'dim')
     :sec('Not yet timed in',g.notIn,'warn')+sec('Timed in',[...g.notOut,...g.done],'')}
-function wkRows(att,list){const tm=v=>v?`<span class="num">${new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`:'<span class="dash">&mdash;</span>';
-  return `<div class="wlh" aria-hidden="true"><span>Name</span><span>Time in</span><span>Time out</span></div>`+list.map(w=>{const p=att[w.id];return `<button type="button" class="wr${p?(p.out?' out':' in'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}"><span class="wn">${esc(w.name)}${w.no?`<small class="num">ID ${esc(w.no)}</small>`:''}</span>${tm(p&&p.t)}${tm(p&&p.out)}</button>`}).join('')}
+const hhmm=v=>{if(!v)return'';const d=new Date(v);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function wkRows(att,list){
+  return `<div class="wlh" aria-hidden="true"><span>Name</span><span>Time in</span><span>Time out</span></div>`+list.map(w=>{const p=att[w.id];return `<div class="wr${p?(p.out?' out':' in'):''}"><button type="button" class="wn" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${w.no?`<small class="num">ID ${esc(w.no)}</small>`:''}</button><input type="time" class="num${p?' set':''}" data-ti="${esc(w.id)}" value="${hhmm(p&&p.t)}" aria-label="Time in for ${esc(w.name)}"><input type="time" class="num${p&&p.out?' set':''}" data-to="${esc(w.id)}" value="${hhmm(p&&p.out)}" aria-label="Time out for ${esc(w.name)}"${p?'':' disabled title="Enter the time in first"'}></div>`}).join('')}
+/* set a time typed by the user. Time in keeps its date (today if new); time out goes on the time-in day, or the next day if it is earlier than the time in */
+function setAttTime(a,wid,kind,val){const w=S.workers.find(x=>x.id===wid);if(!w)return;const p=a.att[wid];
+  if(!val){if(kind==='in'&&p){const old=p;delete a.att[wid];save();toast(w.name+(old.out?' time in and time out removed':' time in removed'),()=>{a.att[wid]=old})}
+    else if(kind==='out'&&p&&p.out){const o=p.out;delete p.out;save();toast(w.name+' time out removed',()=>{p.out=o})}return}
+  const [h,m]=val.split(':').map(Number);
+  if(kind==='in'){const d=new Date(p?p.t:Date.now());d.setHours(h,m,0,0);const t=d.getTime();
+    if(p&&p.out&&p.out<=t){toast('Time in must be before the time out ('+fmtTime(p.out)+')');return}
+    if(p){const o=p.t;p.t=t;save();toast(w.name+' time in set to '+fmtTime(t),()=>{p.t=o})}else{a.att[wid]={t,name:w.name};save();toast(w.name+' time in set to '+fmtTime(t),()=>{delete a.att[wid]})}}
+  else{if(!p){toast('Enter the time in first');return}const d=new Date(p.t);d.setHours(h,m,0,0);let t=d.getTime();if(t<=p.t)t+=864e5;
+    const o=p.out;p.out=t;save();toast(w.name+' time out set to '+fmtTime(t)+(new Date(t).getDate()!==new Date(p.t).getDate()?' (next day)':''),()=>{if(o)p.out=o;else delete p.out})}}
 function wkChips(att,list){
   return (list||S.workers).map(w=>{const p=att[w.id];return `<button type="button" class="${p?(p.out?'on out':'on'):''}" data-w="${esc(w.id)}" aria-pressed="${p?'true':'false'}">${esc(w.name)}${p?`<small class="num">In ${fmtTime(p.t)}${p.out?` &middot; Out ${fmtTime(p.out)}`:''}</small>`:''}</button>`}).join('');
 }
 function renderAtt(){
   const a=getArr(cur);if(!a)return;const n=present(a),o=outCount(a);
   $('#att').innerHTML=`<div class="lrow"><h2>Attendance</h2><button id="wMan">Workers</button></div>
-    <p class="hint">${S.workers.length?`${n} timed in, ${o} timed out, of ${S.workers.length} workers. Choose Time in or Time out, then scan their QR card or tap their name.`:'Add your workers once, then record their time in and time out for each arrival.'}</p>
+    <p class="hint">${S.workers.length?`${n} timed in, ${o} timed out, of ${S.workers.length} workers. Choose Time in or Time out, then scan their QR card or tap their name. To fix a time, tap it and type the right time.`:'Add your workers once, then record their time in and time out for each arrival.'}</p>
     ${S.workers.length?`<div class="seg amode" id="aMode"><button type="button" data-am="in" class="${attMode==='in'?'on':''}">Time in</button><button type="button" data-am="out" class="${attMode==='out'?'on':''}">Time out</button></div>
     <div class="row2" style="margin-top:8px"><button class="pri" id="qScan">Scan QR</button><button class="sec" id="qCards">Print QR cards</button></div>${attLists(a)}`:'<button class="pri wide" id="wAdd1">+ Add workers</button>'}`;
 }
@@ -484,6 +494,7 @@ function toggleAtt(a,wid){
 }
 function setView(v){view=v;for(const b of document.querySelectorAll('#tabs button')){const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}render();window.scrollTo(0,0)}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
+$('#att').addEventListener('change',e=>{const k=e.target.dataset;const a=getArr(cur);if(!a||!(k.ti||k.to))return;setAttTime(a,k.ti||k.to,k.ti?'in':'out',e.target.value);buzz();render()});
 $('#att').addEventListener('click',e=>{const b=e.target.closest('[data-w]');const a=getArr(cur);
   const am=e.target.closest('[data-am]');if(am){attMode=am.dataset.am;renderAtt();return}
   if(b&&a){toggleAtt(a,b.dataset.w);render()}
