@@ -446,7 +446,7 @@ function outTot(arr){const t={kg:0,amt:0,gKg:0,gAmt:0,rKg:0,rAmt:0,miss:0};
   return t}
 const oF={no:null,buyer:'',sp:null,size:'',grade:'G',w:'',price:'',edit:null,typed:false};
 const oLastPrice=()=>{let p=null;for(const x of [...S.out].sort((a,b)=>b.t-a.t))for(const l of [...x.lines].reverse())if(!p&&l.sp===oF.sp&&(l.size||'')===oF.size&&l.grade===oF.grade&&l.price>0)p=l.price;return p||''};
-const oRcpt=()=>S.out.find(r=>r.arr===cur&&r.no===String(oF.no||'').trim()&&oF.no!=='');
+const oRcpt=()=>{const no=String(oF.no||'').trim();if(oF.rid){const r=S.out.find(x=>x.id===oF.rid&&x.arr===cur);if(r&&(r.no||'')===no)return r}return no?S.out.find(r=>r.arr===cur&&r.no===no):null};
 function oCalc(){const el=$('#oAm');if(!el)return;const w=parseW(String(oF.w).replace(/\+\s*$/,'')),p=parseFloat(String(oF.price).replace(',','.'));
   el.innerHTML=w?`<b class="num">${fmtKg(w.reduce((m,x)=>m+x,0))} kg</b>${p>0?` &times; ${peso(p)} = <b class="num">${peso(w.reduce((m,x)=>m+x,0)*p)}</b>`:''}`:''}
 function oInfo(){const el=$('#oRi');if(!el)return;const r=oRcpt();el.innerHTML=r?`Adding to receipt #${esc(r.no)} &middot; ${esc(r.buyer)} <button type="button" class="linkb" id="oDelR">Delete receipt</button>`:(String(oF.no||'').trim()?'This starts a new receipt.':'')}
@@ -483,8 +483,8 @@ function oSaveLine(){const w=parseW(String($('#oW').value).replace(/\+\s*$/,''))
   const pr=parseFloat(String($('#oPr').value).replace(',','.'));const rec={sp:$('#oFi').value,size:oF.size,grade:oF.grade,w,price:pr>0?pr:0};
   if(oF.edit){const r=S.out.find(x=>x.lines.some(l=>l.id===oF.edit));const l=r&&r.lines.find(x=>x.id===oF.edit);if(!l)return;
     const old={...l},ob=r.buyer;Object.assign(l,rec);const by=$('#oBy').value.trim();if(by)r.buyer=by;oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Saved',()=>{Object.assign(l,old);r.buyer=ob});return}
-  const no=$('#oNo').value.trim(),by=$('#oBy').value.trim();if(!by){toast('Enter the buyer');$('#oBy').focus();return}
-  oF.no=no;let r=oRcpt();if(!r){r={id:uid(),arr:cur,t:Date.now(),no,buyer:by,lines:[]};S.out.push(r)}
+  const no=$('#oNo').value.trim(),by=$('#oBy').value.trim();oF.no=no;let r=oRcpt();
+  if(!r&&!no){toast('Enter the receipt no.');$('#oNo').focus();return}if(!by){toast('Enter the buyer');$('#oBy').focus();return}if(!r){r={id:uid(),arr:cur,t:Date.now(),no,buyer:by,lines:[]};S.out.push(r)}oF.rid=r.id;
   const l={id:uid(),t:Date.now(),...rec};r.lines.push(l);oF.w='';oF.typed=false;oF.buyer=r.buyer;save();render();buzz();
   toast(`+${fmtKg(lineKg(l))} kg ${lineLbl(l)} · #${r.no}`,()=>{const i=r.lines.indexOf(l);if(i>=0)r.lines.splice(i,1);if(!r.lines.length){const j=S.out.indexOf(r);if(j>=0)S.out.splice(j,1)}});
   const k=$('#oW');if(k)k.focus({preventScroll:true})}
@@ -492,7 +492,9 @@ $('#outv').addEventListener('input',e=>{const id=e.target.id;
   if(id==='oW'){oF.w=e.target.value;oCalc()}else if(id==='oPr'){oF.price=e.target.value;oF.typed=true;oCalc()}else if(id==='oBy')oF.buyer=e.target.value;else if(id==='oNo'){oF.no=e.target.value;oInfo()}});
 $('#outv').addEventListener('change',e=>{const id=e.target.id;
   if(id==='oFi'){oF.sp=e.target.value;if(!oF.typed&&!oF.edit){oF.price=oLastPrice();$('#oPr').value=oF.price;oCalc()}}
-  else if(id==='oNo'){const r=oRcpt();if(r){oF.buyer=r.buyer;$('#oBy').value=r.buyer}render()}
+  else if(id==='oNo'){const no=e.target.value.trim(),sel=oF.rid&&S.out.find(x=>x.id===oF.rid&&x.arr===cur);
+    if(sel&&!sel.no&&no&&!S.out.some(x=>x.arr===cur&&x.no===no)){sel.no=no;save();toast('Receipt no. '+no+' saved',()=>{sel.no=''})}
+    const r=oRcpt();if(r){oF.buyer=r.buyer;$('#oBy').value=r.buyer}render()}
   else if(id==='oBy'&&!oF.edit){const r=oRcpt();const by=e.target.value.trim();if(r&&by&&by!==r.buyer){const ob=r.buyer;r.buyer=by;save();render();toast('Buyer changed',()=>{r.buyer=ob})}}});
 $('#outv').addEventListener('keydown',e=>{if(e.key==='Enter'&&['oW','oPr'].includes(e.target.id)){e.preventDefault();oSaveLine()}});
 $('#outv').addEventListener('click',e=>{const id=e.target.id,z=e.target.closest('[data-z]'),g=e.target.closest('[data-g]');
@@ -502,14 +504,14 @@ $('#outv').addEventListener('click',e=>{const id=e.target.id,z=e.target.closest(
     if(oF.grade!=='G'){oF.size='';for(const b of $('#oSz').children)b.classList.toggle('on',b.dataset.z==='')}if(oF.grade==='DUROG'){oF.sp='';$('#oFi').value=''}refreshPrice();return}
   if(id==='oPlus'){const v=$('#oW').value.trim();if(v&&!/\+$/.test(v))$('#oW').value=v+' + ';oF.w=$('#oW').value;$('#oW').focus();return}
   if(id==='lOk')return oSaveLine();
-  if(id==='oNew'){oF.no=nextRcpt();oF.buyer='';oF.w='';render();const b=$('#oBy');if(b){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});b.focus({preventScroll:innerWidth<700})}return}
+  if(id==='oNew'){oF.rid=null;oF.no=nextRcpt();oF.buyer='';oF.w='';render();const b=$('#oBy');if(b){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});b.focus({preventScroll:innerWidth<700})}return}
   if(id==='oCan'){oF.edit=null;oF.w='';oF.typed=false;render();return}
   if(id==='lDel'){const r=S.out.find(x=>x.lines.some(l=>l.id===oF.edit));if(!r)return;const l=r.lines.find(x=>x.id===oF.edit),i=r.lines.indexOf(l);r.lines.splice(i,1);oF.edit=null;oF.w='';oF.typed=false;save();render();toast('Deleted '+lineLbl(l),()=>{r.lines.splice(i,0,l)});return}
   if(id==='oDelR'){const r=oRcpt();if(!r)return;const i=S.out.indexOf(r);S.out.splice(i,1);oF.no=nextRcpt();oF.buyer='';save();render();toast('Receipt #'+r.no+' deleted',()=>{S.out.splice(i,0,r);oF.no=r.no;oF.buyer=r.buyer});return}
-  const h=e.target.closest('[data-orc]');if(h){const r=S.out.find(x=>x.id===h.dataset.orc);if(!r)return;oF.edit=null;oF.no=r.no;oF.buyer=r.buyer;oF.w='';oF.typed=false;render();
+  const h=e.target.closest('[data-orc]');if(h){const r=S.out.find(x=>x.id===h.dataset.orc);if(!r)return;oF.edit=null;oF.rid=r.id;oF.no=r.no||'';oF.buyer=r.buyer;oF.w='';oF.typed=false;render();
     const k=$('#oW');if(k){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});k.focus({preventScroll:innerWidth<700})}toast('Adding to #'+r.no+' '+r.buyer);return}
   const ln=e.target.closest('[data-oln]');if(ln){const [rid,lid]=ln.dataset.oln.split('|');const r=S.out.find(x=>x.id===rid),l=r&&r.lines.find(x=>x.id===lid);if(!l)return;
-    Object.assign(oF,{edit:l.id,no:r.no,buyer:r.buyer,sp:l.sp,size:l.size||'',grade:l.grade,w:l.w.join(' + '),price:l.price>0?String(l.price):'',typed:true});render();
+    Object.assign(oF,{edit:l.id,rid:r.id,no:r.no||'',buyer:r.buyer,sp:l.sp,size:l.size||'',grade:l.grade,w:l.w.join(' + '),price:l.price>0?String(l.price):'',typed:true});render();
     const k=$('#oW');if(k){if(innerWidth<700)$('#outv .lbform').scrollIntoView({behavior:'smooth',block:'start'});k.focus({preventScroll:innerWidth<700})}return}});
 const nextRcpt=()=>{const last=[...S.out].sort((a,b)=>b.t-a.t).find(r=>/^\d+$/.test(r.no));return last?String(+last.no+1):'1'};
 function outRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Receipt no.','Buyer','Fish','Size','Grade','Weighings','Kilos','Price per kg','Amount']];
