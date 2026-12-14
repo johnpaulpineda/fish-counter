@@ -239,6 +239,19 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 .ht{padding:6px 10px;border-radius:14px}.ht span{font-size:11px}.ht b{font-size:19px}
 @media(min-width:700px){.hbar{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;grid-template-areas:"day tot acts"}.ht b{font-size:20px}}
 @media(min-width:1100px){.hbar{max-width:1212px;margin-inline:auto}.hacts .ib.ic{width:auto;padding:0 14px}.hacts .hl{display:inline;font-size:15px;font-weight:700}}
+
+/* compact Common cards: 3 per row on every screen (JP 2026-12-14) */
+.list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 10px}
+.sp{padding:10px;border-radius:18px}
+.sp .top{flex-direction:column-reverse;align-items:stretch;justify-content:flex-end;gap:2px}.sp .name span{white-space:normal}.sp .top .name{flex:none}
+.sp .kg{text-align:left;font-size:22px;line-height:1.1}.sp .kg small{display:inline;font-size:13px;color:var(--mut);font-weight:600}
+.sp .name{min-height:0;font-size:15px;line-height:1.2}.sp .name span{font-size:11.5px;line-height:1.3;margin-top:2px}
+.btns{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"full full" "minus part";gap:6px;margin-top:8px}
+.btn-full{grid-area:full;min-height:52px;font-size:17px;border-radius:14px}
+.btn-part{grid-area:part;min-height:42px;font-size:13px;border-radius:12px;padding:0 2px;white-space:nowrap;letter-spacing:-.02em}.btn-minus{padding:0}
+.btn-minus{grid-area:minus;min-height:42px;font-size:22px;border-radius:12px}
+@media(min-width:700px){.list{gap:12px;padding:0 14px}.sp{padding:14px}.sp .kg{font-size:28px}.sp .name{font-size:19px}.sp .name span{font-size:13px}
+  .btns{grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"minus full part"}.btn-full,.btn-part,.btn-minus{min-height:56px}.btn-part{font-size:16px;padding:0 8px;letter-spacing:0}}
 </style>
 </head>
 <body>
@@ -344,8 +357,8 @@ function render(){
   $('#list').innerHTML=S.species.map(s=>{const x=totals(cur,s.id);const lt=S.entries.filter(e=>e.arr===cur&&e.sp===s.id).reduce((m,e)=>Math.max(m,e.t),0);
     return `<article class="sp" data-id="${esc(s.id)}">
       <div class="top">
-        <button class="name" data-act="open">${esc(s.name)}<span class="num">${x.full} full tub${x.full===1?'':'s'} &middot; ${fmtKg(x.part)} kg partial${x.pn?` (${x.pn})`:''}${lt?`<br>Last added ${fmtTime(lt)}`:''}</span></button>
-        <div class="kg num">${fmtKg(x.kg)} kg<small>total</small></div>
+        <button class="name" data-act="open">${esc(s.name)}<span class="num">${x.full} tub${x.full===1?'':'s'} + ${fmtKg(x.part)} kg${x.pn?` (${x.pn})`:''}${lt?`<br>Last ${fmtTime(lt)}`:''}</span></button>
+        <div class="kg num">${fmtKg(x.kg)}<small> kg</small></div>
       </div>
       <div class="btns">
         <button class="btn-minus" data-act="minus" aria-label="Remove last entry for ${esc(s.name)}">&minus;</button>
