@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3d5c">
+<meta name="theme-color" content="#0a2f45">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fish Counter">
@@ -147,6 +147,76 @@ th{color:var(--mut);font-weight:600;font-size:13px}
 textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px}
 label.f{display:block;font-weight:700;margin:14px 0 6px}
 @media(prefers-reduced-motion:reduce){.toast,.sheet{transition:none}}
+/* ---- Modern skin (2026-12-14): softer surfaces, pill controls, hairline borders, layered depth.
+   Boldness lives in the big tally numbers and the tub-orange actions; everything else stays quiet. ---- */
+:root{--bg:light-dark(#edf2f5,#071219);--card:light-dark(#ffffff,#0e1f28);--ink:light-dark(#0b2533,#e8f2f7);--mut:light-dark(#5b7584,#8ea9b7);
+--line:light-dark(#dde7ed,#1c3341);--sea:#0a2f45;--sea2:light-dark(#0d4f72,#2a7bab);
+--sh:0 1px 2px light-dark(rgba(11,37,51,.05),rgba(0,0,0,.4)),0 8px 24px -8px light-dark(rgba(11,37,51,.10),rgba(0,0,0,.5));
+--ring:0 0 0 4px light-dark(rgba(13,79,114,.16),rgba(42,123,171,.35))}
+body{letter-spacing:-.006em}
+h2{letter-spacing:-.02em}
+header{background:var(--sea);border-radius:0 0 28px 28px;padding:calc(12px + env(safe-area-inset-top)) 16px 18px;box-shadow:0 10px 30px -14px rgba(5,25,38,.55)}
+.hrow h1{font-size:22px;font-weight:800;letter-spacing:-.025em}
+.hrow h1 span{font-weight:500;opacity:.7}
+.ib{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:999px;font-weight:600}
+.ib:hover{background:rgba(255,255,255,.16)}
+.day{margin-top:14px}
+.day button.mid{border-radius:18px;background:rgba(255,255,255,.08)}
+.day button.mid span{opacity:.72}
+.day #bNew{background:var(--tub);color:#2a1300;border:0;border-radius:18px;font-weight:800;padding:0 16px}
+.start,.total,.log,.sp{border:1px solid var(--line);box-shadow:var(--sh);border-radius:24px}
+.total{padding:18px 20px}
+.total .lbl{font-weight:600}
+.total .big{letter-spacing:-.04em}
+.total .big small{color:var(--tubd);letter-spacing:0;margin-left:2px}
+.total .sub{color:var(--mut)}.total .sub b{color:var(--ink)}
+.log{padding:18px 18px 20px}
+.log h2{font-size:24px;font-weight:800;margin-bottom:2px}
+.kv b{letter-spacing:-.03em}
+.sp{padding:16px}
+.sp .name{letter-spacing:-.02em}
+.sp .kg{letter-spacing:-.03em}
+.btns{gap:8px}
+.btn-full,.btn-part,.btn-minus{border-radius:16px}
+.btn-full{box-shadow:0 8px 18px -10px rgba(242,140,40,.9)}
+.btn-minus{border:1.5px solid var(--line)}
+.add{border:1.5px dashed var(--line);border-radius:20px;color:var(--mut);background:transparent}
+.add:hover{border-color:var(--sea2);color:var(--ink)}
+input,select,textarea{border:1.5px solid var(--line);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sea2);box-shadow:var(--ring)}
+label.f{font-size:14px;font-weight:700;color:var(--mut)}
+.qadd label.f{color:var(--mut)}
+.qadd{background:var(--bg);border-radius:20px;padding:14px;border:1px solid var(--line)}
+.seg button{border:1.5px solid var(--line);border-radius:12px;font-weight:700}
+.seg button.on{background:var(--sea2);border-color:var(--sea2);color:#fff}
+.pri{border-radius:14px;box-shadow:0 8px 18px -10px rgba(242,140,40,.9)}
+.sec{background:var(--bg);border:1.5px solid var(--line);border-radius:14px}
+.dng{border-width:1.5px;border-radius:14px}
+.linkb{color:var(--sea2);text-decoration-thickness:1px;text-underline-offset:3px}
+.ent{border-bottom:1px solid var(--line)}
+.lblist .lbg h3.lbh{border-radius:14px;padding:11px 14px;box-shadow:0 6px 16px -10px rgba(5,25,38,.6)}
+.lbg .ent{border-left:2px solid var(--line)}
+.wt{border-radius:10px;background:var(--card)}
+.wt:hover{border-color:var(--sea2)}
+.gtot,.adet{border:1px solid var(--line);border-radius:20px}
+.orsel{border:1px solid var(--line);border-radius:14px}
+.sumt td{border-bottom:1px solid var(--line)}
+.trip{border:1.5px solid var(--line);border-radius:16px}
+.wk button{border:1.5px solid var(--line);border-radius:14px}
+.chips button{border:1.5px solid var(--line);border-radius:999px}
+.bnav{background:light-dark(rgba(255,255,255,.86),rgba(14,31,40,.86));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid var(--line);box-shadow:0 -8px 30px -12px rgba(3,15,22,.25)}
+.bnav svg{padding:3px 14px;border-radius:999px;transition:background .15s}
+.bnav button.on svg{background:light-dark(#dcebf3,#1b3d50)}
+.bnav button.on b{color:var(--ink)}
+.toast{border-radius:18px;background:rgba(11,37,51,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast button{border-radius:12px}
+.sheet{border-radius:28px 28px 0 0;padding-top:26px;box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)}
+.sheet::before{content:"";position:absolute;top:9px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+.scrim{background:rgba(3,15,22,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.disp,.pad button{border-radius:18px}
+@media(min-width:1100px){header .hrow,header .day{max-width:1212px;margin-inline:auto}
+  .start,.total,.log{max-width:1212px;margin-left:auto;margin-right:auto}.list{max-width:1240px;margin-inline:auto}.add{display:block;max-width:1212px;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){input,select,textarea,.bnav svg{transition:none}}
 </style>
 </head>
 <body>
