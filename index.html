@@ -743,7 +743,7 @@ function renderSum(){const a=getArr(cur),x=summary(cur),R=S.rates;
   const sp=S.species.map(s=>[s.name,totals(cur,s.id).kg]).filter(z=>z[1]>0);
   const d=parseDay(a.date).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'});
   $('#sumv').innerHTML=`<div class="shead">${S.company.name?`<b>${esc(S.company.name)}</b>${S.company.address?`<span>${esc(S.company.address)}</span>`:''}`:''}</div>
-  <table class="sumt info"><tr><td>Vessel</td><td>${esc(a.boat||'-')}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</td></tr><tr><td>Date</td><td>${esc(d)}</td></tr>
+  <table class="sumt info"><tr><td>Vessel</td><td>${esc(a.boat||'-')}${a.catchNo?' &middot; Catch '+esc(a.catchNo):''}</td></tr><tr><td>Date</td><td>${esc(d)}</td></tr><tr><td>Payao no.</td><td>${a.payao?esc(a.payao):'<span style="color:var(--mut);font-weight:400">not set</span>'}</td></tr>
   <tr><td>Lightboats</td><td class="num">${x.n}</td></tr></table>
   <div class="gtot"><span>Total kilos (Common, LB, Kawil)</span><b class="num">${fmt2(x.common+x.lb+x.kw)} kg</b></div>
   <h2 style="margin-top:14px">Summary report</h2>
