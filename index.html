@@ -471,7 +471,7 @@ function tripCalc(tr){if(!tr||!tr.depD||!tr.depT||!tr.arrD||!tr.arrT)return null
 function renderTime(){const a=getArr(cur),tr=a.trip||{},c=tripCalc(tr);
   const when=(d,tm)=>d||tm?esc((d?shortDay(d):'')+(tm?' '+fmtHM(tm):'')):'<span class="miss">not set</span>';
   $('#trv').innerHTML=`<h2>Time record</h2>
-    <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span>${tr.sleep?`<span>Hours of sleep <b class="num">${esc(tr.sleep)}</b></span>`:''}<small>Tap to change</small></button>
+    <button class="trip" id="trTrip"><span>Departure <b class="num">${when(tr.depD,tr.depT)}</b></span><span>Arrival <b class="num">${when(tr.arrD,tr.arrT)}</b></span><small>Tap to change</small></button>
     ${!c?'<p class="hint">Enter the departure and arrival date and time. The app works out regular days, overtime and night diff.</p>'
      :c.bad?'<p class="hint miss">Arrival must be after departure.</p>'
      :`<p class="det" style="margin:0">Trip length <b class="num">${fmtKg(Math.floor(c.len/24))} day${Math.floor(c.len/24)===1?'':'s'} ${fmtKg(Math.round(c.len%24*100)/100)} h</b></p>
@@ -488,14 +488,13 @@ function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
   openSheet(`<h2>Trip times</h2>
     <div class="rrow2"><div><label class="f" for="tdD">Departure date</label><input id="tdD" type="date" value="${esc(tr.depD||'')}"></div><div><label class="f" for="tdT">Time</label><input id="tdT" type="time" value="${esc(tr.depT||'')}"></div></div>
     <div class="rrow2"><div><label class="f" for="taD">Arrival date</label><input id="taD" type="date" value="${esc(tr.arrD||a.date)}"></div><div><label class="f" for="taT">Time</label><input id="taT" type="time" value="${esc(tr.arrT||'')}"></div></div>
-    <label class="f" for="tsl">Hours of sleep</label><input id="tsl" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(tr.sleep||'')}" placeholder="Optional">
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="tpOk">Save</button></div>`);
-  $('#tpOk').onclick=()=>{const n={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value,sleep:$('#tsl').value.trim()};
+  $('#tpOk').onclick=()=>{const n={depD:$('#tdD').value,depT:$('#tdT').value,arrD:$('#taD').value,arrT:$('#taT').value};
     const c=tripCalc(n);if(c&&c.bad){toast('Arrival must be after departure');return}
     const old=a.trip;a.trip=n;save();render();closeSheet();toast('Trip times saved',()=>{a.trip=old})}}
-function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Hours of sleep','Date','Regular hrs','Overtime hrs','Night diff hrs','Regular pay','Overtime pay','Night diff pay','Total pay']];
+function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departure','Arrival','Date','Regular hrs','Overtime hrs','Night diff hrs','Regular pay','Overtime pay','Night diff pay','Total pay']];
   for(const a of arrs){const tr=a.trip||{},c=tripCalc(tr);if(!tr.depD&&!tr.arrT)continue;
-    const h=[a.date,a.boat,a.catchNo||'',[tr.depD,tr.depT].filter(Boolean).join(' '),[tr.arrD,tr.arrT].filter(Boolean).join(' '),tr.sleep||''];
+    const h=[a.date,a.boat,a.catchNo||'',[tr.depD,tr.depT].filter(Boolean).join(' '),[tr.arrD,tr.arrT].filter(Boolean).join(' ')];
     if(!c||c.bad){rows.push(h);continue}
     for(const [k,d] of c.days)rows.push([...h,k,r2(d.REG),r2(d.OT),r2(d.ND),+(d.REG*hrRate('REG')).toFixed(2),+(d.OT*hrRate('OT')).toFixed(2),+(d.ND*hrRate('ND')).toFixed(2),+(d.REG*hrRate('REG')+d.OT*hrRate('OT')+d.ND*hrRate('ND')).toFixed(2)]);
     rows.push([...h,'TOTAL ('+r2(c.regDays)+' regular days)',r2(c.REG),r2(c.OT),r2(c.ND),+c.pREG.toFixed(2),+c.pOT.toFixed(2),+c.pND.toFixed(2),+c.pay.toFixed(2)])}
