@@ -443,7 +443,7 @@ function openNameList(arr,title,hint,ph,onRename){
   view();
 }
 const openVessels=()=>openNameList(S.vessels,'Vessels','These show in the Vessel dropdown when you start an arrival.','Vessel name',(o,n)=>{for(const a of S.arrivals)if(a.boat===o)a.boat=n});
-const openLightboats=()=>openNameList(S.lightboats,'Lightboats','These show in the Lightboat dropdown.','e.g. RV-2',(o,n)=>{for(const x of S.lb)if(x.boat===o)x.boat=n});
+const openLightboats=()=>openNameList(S.lightboats,'Lightboats','These show in the Lightboat dropdown.','Lightboat name',(o,n)=>{for(const x of S.lb)if(x.boat===o)x.boat=n});
 
 /* ---------- Lightboat and Kawil ---------- */
 const SIZES=['Tiny','Small','Medium','Big'];
@@ -460,7 +460,7 @@ function renderLB(){
   const boats=S.lightboats.includes(lbF.boat)||!lbF.boat?S.lightboats:[lbF.boat,...S.lightboats];
   const form=!S.species.length?'<p class="hint">Add a fish species on the Common page first.</p>':`<div class="qadd">
     <div><label class="f" for="qBoat" style="margin-top:0">Lightboat</label>${S.lightboats.length&&!lbF.newMode?`<select id="qBoat">${boats.map(b=>`<option${b===lbF.boat?' selected':''}>${esc(b)}</option>`).join('')}<option value="__new">+ New lightboat…</option></select>`
-      :`<input id="qBoat" maxlength="40" placeholder="New lightboat name, e.g. RV-10" value="${lbF.newMode?'':esc(lbF.boat)}" autocomplete="off">${S.lightboats.length?'<button type="button" class="linkb" id="qPick">Pick from the list instead</button>':''}`}</div>
+      :`<input id="qBoat" maxlength="40" placeholder="New lightboat name" value="${lbF.newMode?'':esc(lbF.boat)}" autocomplete="off">${S.lightboats.length?'<button type="button" class="linkb" id="qPick">Pick from the list instead</button>':''}`}</div>
     <label class="f" for="qFish">Fish</label><select id="qFish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===lbF.sp?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <label class="f">Size</label><div class="seg qsz" id="qSz">${['',...SIZES].map(z=>`<button type="button" data-qz="${z}" class="${z===lbF.size?'on':''}">${z||'None'}</button>`).join('')}</div>
     <label class="f" for="qKg">Kilos</label><input id="qKg" inputmode="decimal" autocomplete="off" placeholder="0"><button class="pri wide" id="qAdd" style="margin:10px 0 0">Add</button></div>`;
@@ -523,7 +523,7 @@ function openKg(kind,editId){
   const spSel=ed?ed.sp:(lastSame.sp||S.species[0].id);const who=ed?(L?ed.boat:ed.name):(L?(lastSame.boat||S.lightboats[0]||''):'');
   openSheet(`<h2>${ed?'Edit ':''}${L?'Lightboat kilos':'Kawil'}</h2>
     ${L?(S.lightboats.length?`<label class="f" for="kwho">Lightboat</label><select id="kwho">${(S.lightboats.includes(who)||!who?S.lightboats:[who,...S.lightboats]).map(b=>`<option${b===who?' selected':''}>${esc(b)}</option>`).join('')}</select>`
-        :`<label class="f" for="kwho">Lightboat</label><input id="kwho" maxlength="40" placeholder="e.g. RV-2" value="${esc(who)}" autocomplete="off">`)
+        :`<label class="f" for="kwho">Lightboat</label><input id="kwho" maxlength="40" value="${esc(who)}" autocomplete="off">`)
       :`<label class="f" for="kwho">Name</label><input id="kwho" list="kwNames" maxlength="40" value="${esc(who)}" autocomplete="off" placeholder="Who caught it"><datalist id="kwNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
     <label class="f" for="kfish">Fish</label><select id="kfish">${S.species.map(x=>`<option value="${esc(x.id)}"${x.id===spSel?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <label class="f">Size</label><div class="seg" id="kseg">${['',...SIZES].map(z=>`<button type="button" data-z="${z}" class="${z===size?'on':''}">${z||'None'}</button>`).join('')}</div>
@@ -778,12 +778,10 @@ function confirmDel(id){
 }
 
 /* add species */
-const SUGGEST=['Galunggong','Tamban','Tulingan','Alumahan','Matambaka','Dilis','Bangus','Tilapia','Lapu-lapu','Maya-maya','Tanigue','Pusit'];
 function openAdd(){
   const have=new Set(S.species.map(s=>s.name.toLowerCase()));
-  openSheet(`<h2>Add fish species</h2><p class="hint">Type a name, or tap a common one.</p>
-    <input id="nn" placeholder="e.g. Galunggong" maxlength="40" autocomplete="off">
-    <div class="chips">${SUGGEST.filter(n=>!have.has(n.toLowerCase())).map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  openSheet(`<h2>Add fish species</h2><p class="hint">Type the name of the fish.</p>
+    <input id="nn" placeholder="Fish name" maxlength="40" autocomplete="off">
     <div class="row2"><button class="sec" data-close>Done</button><button class="pri" id="nOk">Add</button></div>`);
   const add=n=>{n=n.trim();if(!n)return;if(S.species.some(s=>s.name.toLowerCase()===n.toLowerCase())){toast(n+' is already on the list');return}
     S.species.push({id:uid(),name:n});save();render();toast('Added '+n);};
@@ -814,7 +812,7 @@ function arrForm(a,px=''){
     <div class="row2" style="margin-top:0"><div><label class="f" for="${px}ar1">Primary recorder</label><input id="${px}ar1" maxlength="40" autocomplete="off" value="${esc(a?a.rec1||'':last.rec1||'')}"></div>
       <div><label class="f" for="${px}ar2">Secondary recorder</label><input id="${px}ar2" maxlength="40" autocomplete="off" value="${esc(a?a.rec2||'':last.rec2||'')}"></div></div>
     <label class="f" for="${px}apy">Payao no(s).</label><textarea id="${px}apy" maxlength="300">${esc(a?a.payao||'':'')}</textarea>
-    <label class="f" for="${px}an">Notes (optional)</label><input id="${px}an" maxlength="120" autocomplete="off" value="${esc(a?a.notes||'':'')}" placeholder="e.g. buyer, port">`;
+    <label class="f" for="${px}an">Notes (optional)</label><input id="${px}an" maxlength="120" autocomplete="off" value="${esc(a?a.notes||'':'')}">`;
 }
 function readForm(px=''){return {date:$('#'+px+'ad').value||dayKey(new Date()),boat:$('#'+px+'ab').value.trim(),notes:$('#'+px+'an').value.trim(),
   catchNo:$('#'+px+'acn').value.trim(),lbCount:(v=>v>=0?v:lbCount(''))(parseInt($('#'+px+'alb').value,10)),rec1:$('#'+px+'ar1').value.trim(),rec2:$('#'+px+'ar2').value.trim(),payao:$('#'+px+'apy').value.trim()}}
@@ -1001,8 +999,8 @@ function openMenu(){
   $('#m3').onclick=()=>deliver(`fish-tubs-all-arrivals.csv`,toCsv(withCo(entryRows(allArr))),'text/csv');
   $('#mV').onclick=openVessels;$('#mL').onclick=openLightboats;$('#mR').onclick=openRates;$('#mS').onclick=openSP;
   $('#mC').onclick=()=>{openSheet(`<h2>Company</h2><p class="hint">Shown at the top of the app and on every export.</p>
-    <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}" placeholder="e.g. VICTORY FISHING CO. INC.">
-    <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}" placeholder="e.g. Lipay, Sta. Cruz, Zambales">
+    <label class="f" for="cn">Name of company</label><input id="cn" maxlength="60" autocomplete="off" value="${esc(S.company.name)}">
+    <label class="f" for="ca">Address</label><input id="ca" maxlength="100" autocomplete="off" value="${esc(S.company.address)}">
     <div class="row2"><button class="sec" data-close>Cancel</button><button class="pri" id="cOk">Save</button></div>`);
     $('#cOk').onclick=()=>{const old={...S.company};S.company={name:$('#cn').value.trim(),address:$('#ca').value.trim()};save();render();closeSheet();toast('Company saved',()=>{S.company=old})}};
   $('#twOk').onclick=()=>{const n=parseFloat($('#tw').value);if(n>0&&n<1000){S.tubKg=n;save();toast('Full tub = '+fmtKg(n)+' kg')}else toast('Enter a weight above 0')};
@@ -1078,7 +1076,7 @@ function openSP(){
     openSheet(`<h2>SharePoint</h2><p class="hint">Each catch is saved to your company's SharePoint site as spreadsheet files: totals, every tub, and attendance. Changes are sent again automatically when there is signal.</p>
     ${spOn()?`<p class="det"><b>${spAccount?'Signed in as '+esc(spAccount.username):'Not signed in'}</b><br>${pend.length?`${pend.length} catch${pend.length===1?'':'es'} waiting to send`:'All catches sent'}${S.spErr?`<br><span style="color:var(--red)">Last problem: ${esc(S.spErr)}</span>`:''}</p>
     <div class="row2" style="margin-top:0">${spAccount?'<button class="sec" id="spOut">Sign out</button><button class="pri" id="spGo">Send now</button>':'<button class="pri" id="spIn" style="grid-column:1/-1">Sign in to Microsoft 365</button>'}</div>`:''}
-    <label class="f" for="sps">Site address</label><input id="sps" inputmode="url" autocomplete="off" value="${esc(c.site)}" placeholder="https://yourcompany.sharepoint.com/sites/VictoryFishing">
+    <label class="f" for="sps">Site address</label><input id="sps" inputmode="url" autocomplete="off" value="${esc(c.site)}" placeholder="https://yourcompany.sharepoint.com/sites/yoursite">
     <label class="f" for="spf">Folder in the site's Documents</label><input id="spf" autocomplete="off" value="${esc(c.folder)}" placeholder="Fish Counter">
     <label class="f" for="spc">App (client) ID</label><input id="spc" autocomplete="off" value="${esc(c.client)}" placeholder="From your Microsoft 365 admin">
     <label class="f" for="spt">Directory (tenant) ID</label><input id="spt" autocomplete="off" value="${esc(c.tenant)}" placeholder="From your Microsoft 365 admin">
