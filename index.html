@@ -38,9 +38,10 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .ib{background:rgba(255,255,255,.14);color:#fff;min-width:48px;padding:0 14px;font-weight:600}
 .day{display:flex;align-items:center;gap:8px;margin-top:10px}
 .gtot{background:var(--bg);border-radius:14px;padding:10px 14px;margin:12px 0 4px;text-align:center}.gtot span{display:block;color:var(--mut);font-size:14px}.gtot b{font-size:30px;font-weight:800}
-.lbcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.lbform{position:sticky;top:8px}
+.lbcols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media(min-width:700px){body .toast{left:auto;right:16px;width:min(460px,calc(100% - 32px))}.lbcols{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}.lbform{position:sticky;top:8px}}
 .lblist .grp:first-child{border-top:0;margin-top:0;padding-top:0}.lblist .grp h3{font-size:16px}.lblist .ent{padding:8px 0}.lblist .ent .w b{font-size:16px}.lblist .ent .w span{font-size:12px}.lblist .ent>b{font-size:16px}.lblist .hint{margin-top:4px!important}
-.qsz{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qadd .qsz button{padding:0 4px}
+.qsz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}@media(min-width:700px) and (max-width:900px){.qsz{grid-template-columns:1fr 1fr}}.qadd .qsz button{padding:0 4px}
 .qadd{background:var(--bg);border-radius:14px;padding:10px;margin:0 0 4px}.qadd .f{font-size:14px;margin-top:8px}.qadd select,.qadd input{padding:10px;font-size:17px}.qadd select,.qadd input{background:var(--card)}.qadd .seg button{background:var(--card);min-height:44px;padding:0 12px}
 .shead{text-align:center;margin:-4px 0 8px}.shead b{display:block;font-size:18px}.shead span{color:var(--mut);font-size:14px}.sumt.info td{padding:6px 4px}.sumt.info td:first-child{color:var(--mut);width:7em}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(3,15,22,.12);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
