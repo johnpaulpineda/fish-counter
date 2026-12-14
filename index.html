@@ -322,7 +322,7 @@ function render(){
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
   {const l=lbKg(cur),k=kwKg(cur);$('#totalBox').innerHTML=`<div class="ht ht-all"><span>Total kilos</span><b class="num">${fmtKg(t.kg+l+k)}<small> kg</small></b></div>
-    <div class="ht"><span>Common</span><b class="num">${fmtKg(t.kg)}<small> kg</small></b><em class="num">${t.full} tub${t.full===1?'':'s'} + ${fmtKg(t.part)} kg</em></div>
+    <div class="ht"><span>Net</span><b class="num">${fmtKg(Math.round(summary(cur).total*100)/100)}<small> kg</small></b></div>
     <div class="ht"><span>Lightboat</span><b class="num">${fmtKg(l)}<small> kg</small></b></div>
     <div class="ht"><span>Kawil</span><b class="num">${fmtKg(k)}<small> kg</small></b></div>`}
   renderLog();renderAtt();renderLB();renderKW();renderOut();renderTime();renderSum();
