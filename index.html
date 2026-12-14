@@ -515,8 +515,7 @@ function renderTime(){const a=getArr(cur),tr=a.trip||{},c=tripCalc(tr);
      :`<p class="det" style="margin:0">Trip length <b class="num">${fmtKg(Math.floor(c.len/24))} day${Math.floor(c.len/24)===1?'':'s'} ${fmtKg(Math.round(c.len%24*100)/100)} h</b></p>
       <table class="sumt" style="margin:4px 0 6px"><tr><td>Regular <span class="num" style="color:var(--mut);font-size:14px">(${fmtKg(Math.round(c.regDays*100)/100)} day${c.regDays===1?'':'s'})</span></td><td class="num">${fmtH(c.REG)}</td></tr>
       <tr><td>Overtime</td><td class="num">${fmtH(c.OT)}</td></tr>
-      <tr><td>Night diff</td><td class="num">${fmtH(c.ND)}</td></tr></table>
-      <p class="hint" style="margin:0 0 4px">Regular 8 AM to 5 PM less the 12 to 1 break, overtime 5 PM to 10 PM, night diff 10 PM to 6 AM. 6 AM to 8 AM is not counted.</p>`}`;
+      <tr><td>Night diff</td><td class="num">${fmtH(c.ND)}</td></tr></table>`}`;
 }
 $('#trv').addEventListener('click',e=>{if(e.target.closest('#trTrip'))openTrip()});
 function openTrip(){const a=getArr(cur);if(!a)return;const tr=a.trip||{};
