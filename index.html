@@ -73,8 +73,8 @@ header{background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-
 .total .big small{font-size:22px;font-weight:700;color:var(--mut)}
 .total .sub{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-size:16px}
 .total .sub b{font-size:20px}
-.list{padding:0 14px;display:grid;gap:12px}
-.sp{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px}
+.list{padding:0 14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.list>.empty{grid-column:1/-1}
+.sp{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column}.sp>.top{flex:1}
 .sp .top{display:flex;align-items:flex-start;gap:10px}
 .sp .name{flex:1;text-align:left;background:none;padding:0;min-height:44px;font-size:20px;font-weight:800;line-height:1.2}
 .sp .name span{display:block;font-size:14px;font-weight:500;color:var(--mut)}
