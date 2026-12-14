@@ -651,16 +651,18 @@ function trRows(arrs){const rows=[['Arrival date','Vessel','Catch no.','Departur
     rows.push([...h,'TOTAL ('+r2(c.regDays)+' regular days)',r2(c.REG),r2(c.OT),r2(c.ND)])}
   return rows}
 
+let logAll=false;
 function renderLog(){
   const es=S.entries.filter(e=>e.arr===cur).sort((a,b)=>a.t-b.t);
   if(!es.length){$('#log').innerHTML='<h2>Tub log</h2><p class="hint">Each tub you add shows here with the time, newest on top.</p>';return}
   const now=Date.now();
-  $('#log').innerHTML=`<h2>Tub log</h2><p class="hint">${es.length} entr${es.length===1?'y':'ies'}, newest on top. Check here if you're not sure you tapped a tub.</p>`+
-    es.map((e,i)=>({e,n:i+1})).reverse().map(({e,n})=>`<div class="ent${now-e.t<60000?' new':''}">
+  $('#log').innerHTML=`<h2>Tub log</h2><p class="hint">${es.length} entr${es.length===1?'y':'ies'}, newest on top.${!logAll&&es.length>5?' Showing the latest 5.':''} Check here if you're not sure you tapped a tub.</p>`+
+    es.map((e,i)=>({e,n:i+1})).reverse().slice(0,logAll?undefined:5).map(({e,n})=>`<div class="ent${now-e.t<60000?' new':''}">
       <div class="w"><span class="tm num" style="display:inline;color:var(--ink)">${fmtTime(e.t)}</span><span class="no num" style="display:inline">#${n}</span><span class="num" style="color:var(--ink);font-size:16px">${esc(spName(e.sp))} &middot; ${e.kind==='full'?'Full tub':'Partial'} &middot; ${fmtKg(e.kg)} kg</span></div>
-      <button class="x" data-ldel="${esc(e.id)}" aria-label="Delete entry ${n}">Delete</button></div>`).join('');
+      <button class="x" data-ldel="${esc(e.id)}" aria-label="Delete entry ${n}">Delete</button></div>`).join('')+
+    (es.length>5?`<button class="sec wide" id="logMore">${logAll?'Show only the latest 5':'Show all '+es.length+' entries'}</button>`:'');
 }
-$('#log').addEventListener('click',ev=>{const b=ev.target.closest('[data-ldel]');if(b)removeEntry(b.dataset.ldel)});
+$('#log').addEventListener('click',ev=>{if(ev.target.id==='logMore'){logAll=!logAll;renderLog();return}const b=ev.target.closest('[data-ldel]');if(b)removeEntry(b.dataset.ldel)});
 setInterval(()=>{if(document.visibilityState==='visible'&&getArr(cur))renderLog()},30000);
 
 function toast(msg,undo){
