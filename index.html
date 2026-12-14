@@ -219,8 +219,8 @@ header .htot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
 .ht{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
 .ht span{font-size:12px;font-weight:600;opacity:.72}.ht b{font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15}.ht b small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:0}
 .ht em{font-style:normal;font-size:11px;opacity:.7;line-height:1.25}
-.ht-all{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;background:rgba(242,140,40,.14);border-color:rgba(242,140,40,.38)}.ht-all span{font-size:15px;opacity:.9}.ht-all b{font-size:30px;color:#ffb469}
-@media(min-width:700px){header .htot{grid-template-columns:1.4fr 1fr 1fr 1fr}.ht-all{grid-column:auto;flex-direction:column;align-items:flex-start}.ht-all b{font-size:28px}.ht b{font-size:22px}}
+.ht-net{background:rgba(242,140,40,.14);border-color:rgba(242,140,40,.38)}.ht-net span{opacity:.9}.ht-net b{color:#ffb469}
+@media(min-width:700px){.ht b{font-size:24px}}
 @media(min-width:1100px){header .htot,header .hrow,header .day{max-width:1212px;margin-inline:auto}
   .start,.total,.log{max-width:1212px;margin-left:auto;margin-right:auto}.list{max-width:1240px;margin-inline:auto}.add{display:block;max-width:1212px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){input,select,textarea,.bnav svg{transition:none}}
@@ -321,8 +321,7 @@ function render(){
   if(!a)return;
   $('#dLbl').innerHTML=esc(fmtDay(a.date).replace(', '+new Date().getFullYear(),''))+'<span>'+esc(a.boat?a.boat+(a.catchNo?' \u00b7 Catch '+a.catchNo:''):'Tap to add vessel and catch details')+'</span>';
   const t=totals(cur);
-  {const l=lbKg(cur),k=kwKg(cur);$('#totalBox').innerHTML=`<div class="ht ht-all"><span>Total kilos</span><b class="num">${fmtKg(t.kg+l+k)}<small> kg</small></b></div>
-    <div class="ht"><span>Net</span><b class="num">${fmtKg(Math.round(summary(cur).total*100)/100)}<small> kg</small></b></div>
+  {const l=lbKg(cur),k=kwKg(cur);$('#totalBox').innerHTML=`<div class="ht ht-net"><span>Net</span><b class="num">${fmtKg(Math.round(summary(cur).total*100)/100)}<small> kg</small></b></div>
     <div class="ht"><span>Lightboat</span><b class="num">${fmtKg(l)}<small> kg</small></b></div>
     <div class="ht"><span>Kawil</span><b class="num">${fmtKg(k)}<small> kg</small></b></div>`}
   renderLog();renderAtt();renderLB();renderKW();renderOut();renderTime();renderSum();
