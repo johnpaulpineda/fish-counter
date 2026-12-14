@@ -252,6 +252,16 @@ header .htot{grid-area:tot;margin:0;gap:6px}
 .btn-minus{grid-area:minus;min-height:42px;font-size:22px;border-radius:12px}
 @media(min-width:700px){.list{gap:12px;padding:0 14px}.sp{padding:14px}.sp .kg{font-size:28px}.sp .name{font-size:19px}.sp .name span{font-size:13px}
   .btns{grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"minus full part"}.btn-full,.btn-part,.btn-minus{min-height:56px}.btn-part{font-size:16px;padding:0 8px;letter-spacing:0}}
+
+/* fish card text (JP 2026-12-14): name / total · tubs · partial / last entry time */
+.sp .top{flex-direction:column;justify-content:flex-start}
+@media(max-width:699px){.sp .name .spst b{display:block}.sp .name .spst b+i{display:none}}
+.sp .name{font-size:17px;font-weight:800}
+.sp .name .spst{display:block;color:var(--mut);font-weight:600;font-size:12.5px;margin-top:3px;white-space:normal;line-height:1.35}
+.sp .name .spst b{color:var(--ink);font-size:17px;font-weight:800;letter-spacing:-.02em}
+.sp .name .spst i{font-style:normal;opacity:.6}
+.sp .name .splt{display:block;color:var(--mut);font-weight:500;font-size:11.5px;margin-top:2px}
+@media(min-width:700px){.sp .name{font-size:20px}.sp .name .spst{font-size:14px}.sp .name .spst b{font-size:22px}.sp .name .splt{font-size:13px}}
 </style>
 </head>
 <body>
@@ -357,8 +367,7 @@ function render(){
   $('#list').innerHTML=S.species.map(s=>{const x=totals(cur,s.id);const lt=S.entries.filter(e=>e.arr===cur&&e.sp===s.id).reduce((m,e)=>Math.max(m,e.t),0);
     return `<article class="sp" data-id="${esc(s.id)}">
       <div class="top">
-        <button class="name" data-act="open">${esc(s.name)}<span class="num">${x.full} tub${x.full===1?'':'s'} + ${fmtKg(x.part)} kg${x.pn?` (${x.pn})`:''}${lt?`<br>Last ${fmtTime(lt)}`:''}</span></button>
-        <div class="kg num">${fmtKg(x.kg)}<small> kg</small></div>
+        <button class="name" data-act="open">${esc(s.name)}<span class="spst num"><b>${fmtKg(x.kg)} kg</b><i> &middot; </i>${x.full} tub${x.full===1?'':'s'}<i> &middot; </i>${fmtKg(x.part)} kg partial</span><span class="splt">${lt?'Last entry '+fmtTime(lt):'No entries yet'}</span></button>
       </div>
       <div class="btns">
         <button class="btn-minus" data-act="minus" aria-label="Remove last entry for ${esc(s.name)}">&minus;</button>
